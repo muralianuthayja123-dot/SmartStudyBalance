@@ -51,18 +51,24 @@ export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
 
   const weeklyData = useMemo(() => {
     const data = [];
+    const existingTaskIds = new Set(tasks.map(t => t.id));
+
     for (let i = 6; i >= 0; i--) {
       const date = subDays(new Date(), i);
       const dateString = date.toISOString().split('T')[0];
       const log = sessionLog.find(log => log.date === dateString);
+      
+      // Filter out completed tasks that no longer exist
+      const validCompletedTasks = log?.tasksCompleted.filter(id => existingTaskIds.has(id)) || [];
+
       data.push({
         name: format(date, 'EEE'),
         pomodoros: log?.count || 0,
-        tasksCompleted: log?.tasksCompleted || [],
+        tasksCompleted: validCompletedTasks,
       });
     }
     return data;
-  }, [sessionLog]);
+  }, [sessionLog, tasks]);
 
   return (
     <Card>
