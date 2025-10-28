@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle2, CircleSlash, History } from 'lucide-react';
+import { CheckCircle2, CircleSlash, History, Forward } from 'lucide-react';
 import type { Task, TaskStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
@@ -21,7 +21,7 @@ export function CompletedTasks({ tasks, onSetTaskStatus }: CompletedTasksProps) 
       .sort((a, b) => {
         const aTime = a.completedAt ? a.completedAt.toMillis() : 0;
         const bTime = b.completedAt ? b.completedAt.toMillis() : 0;
-        return bTime - aTime; // Most recently completed first
+        return bTime - aTime; // Most recently completed/skipped first
       });
   }, [tasks]);
 
@@ -43,10 +43,13 @@ export function CompletedTasks({ tasks, onSetTaskStatus }: CompletedTasksProps) 
                     {task.status === 'completed' ? (
                         <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0" />
                     ) : (
-                        <CheckCircle2 className="h-5 w-5 text-yellow-500 flex-shrink-0" />
+                        <Forward className="h-5 w-5 text-yellow-500 flex-shrink-0" />
                     )}
                     <div className='flex-1'>
-                        <span className="text-sm font-medium text-muted-foreground line-through">
+                        <span className={cn(
+                            "text-sm font-medium text-muted-foreground",
+                            task.status === 'completed' ? 'line-through' : ''
+                        )}>
                             {task.text}
                         </span>
                         {task.completedAt && (
@@ -54,6 +57,9 @@ export function CompletedTasks({ tasks, onSetTaskStatus }: CompletedTasksProps) 
                                 Completed on {format((task.completedAt as any).toDate(), 'MMM dd, yyyy')}
                             </p>
                         )}
+                         {task.status === 'skipped' && (
+                             <p className="text-xs text-yellow-600">Skipped</p>
+                         )}
                     </div>
                     <Button 
                         variant="ghost" 
@@ -68,7 +74,7 @@ export function CompletedTasks({ tasks, onSetTaskStatus }: CompletedTasksProps) 
                 ))
             ) : (
                 <div className="text-center text-sm text-muted-foreground py-10">
-                    No tasks completed yet.
+                    No tasks completed or skipped yet.
                 </div>
             )}
             </div>
