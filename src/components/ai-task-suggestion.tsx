@@ -99,9 +99,14 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask, onTas
             <Lightbulb className="text-primary" />
             Your New Task Schedule is Ready!
           </DialogTitle>
-          <DialogDescription>
-            {isLoading ? <Skeleton className="h-4 w-3/4 mt-1" /> : scheduleReason}
-          </DialogDescription>
+          {isLoading ? (
+            <Skeleton className="h-4 w-3/4 mt-1" />
+           ) : (
+            <DialogDescription>
+              {scheduleReason}
+            </DialogDescription>
+           )
+          }
         </DialogHeader>
         <div className="mt-4 space-y-4">
           {isLoading && (
