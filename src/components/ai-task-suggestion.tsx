@@ -41,8 +41,17 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask, onTas
         try {
           const timeOfDay = new Date().toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
           
+          // Convert tasks to a plain format suitable for the server function
+          const plainTasks = pendingTasks.map(t => ({
+            id: t.id,
+            text: t.text,
+            status: t.status,
+            deadline: t.deadline,
+            // Don't pass priority, let the AI figure it out.
+          }));
+
           const result = await prioritizeTasks({
-            tasks: pendingTasks.map(t => ({...t, priority: undefined})),
+            tasks: plainTasks,
             timeOfDay,
           });
 
