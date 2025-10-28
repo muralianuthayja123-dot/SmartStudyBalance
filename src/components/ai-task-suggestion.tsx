@@ -44,12 +44,11 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask, onTas
           // Convert tasks to a plain format suitable for the server function
           const plainTasks = pendingTasks.map(t => ({
             id: t.id,
-            userId: (t as any).userId,
+            userId: t.userId,
             text: t.text,
             status: t.status,
             deadline: t.deadline,
             // Don't pass priority, let the AI figure it out.
-            // also no createdAt because it's a complex object
           }));
 
           const result = await prioritizeTasks({
@@ -60,15 +59,19 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask, onTas
           if (result.prioritizedTasks) {
             const updatedTasks = tasks.map(originalTask => {
                 const prioritizedVersion = result.prioritizedTasks.find(p => p.id === originalTask.id);
+                // The AI returns a plain object, we need to merge it back into the original Task object
+                // to preserve complex types like Timestamps.
                 return prioritizedVersion ? { ...originalTask, ...prioritizedVersion } : originalTask;
             });
             onTasksPrioritized(updatedTasks);
           }
           
-          const nextTask = tasks.find(t => t.id === result.nextTaskSuggestion.task.id);
+          // The AI returns a task object. We can use it directly, but it won't have the original `createdAt` Timestamp.
+          // That's okay for starting the task, as the `id` is the most important part.
+          const nextTaskFromAI = result.nextTaskSuggestion.task as Task;
 
-          if (nextTask) {
-             setSuggestedTask(nextTask);
+          if (nextTaskFromAI) {
+             setSuggestedTask(nextTaskFromAI);
              setReason(result.nextTaskSuggestion.reason);
              setScheduleReason(result.scheduleReason);
           } else {
