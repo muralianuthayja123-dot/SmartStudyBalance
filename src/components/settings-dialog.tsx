@@ -65,7 +65,7 @@ export function SettingsDialog({ children, settings, onSettingsChange }: Setting
                     <FormItem>
                       <FormLabel>Pomodoro</FormLabel>
                       <FormControl>
-                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))}/>
+                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -78,7 +78,7 @@ export function SettingsDialog({ children, settings, onSettingsChange }: Setting
                     <FormItem>
                       <FormLabel>Short Break</FormLabel>
                       <FormControl>
-                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))}/>
+                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -91,7 +91,7 @@ export function SettingsDialog({ children, settings, onSettingsChange }: Setting
                     <FormItem>
                       <FormLabel>Long Break</FormLabel>
                       <FormControl>
-                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))}/>
+                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -104,7 +104,7 @@ export function SettingsDialog({ children, settings, onSettingsChange }: Setting
                     <FormItem>
                       <FormLabel>Long Break Interval</FormLabel>
                       <FormControl>
-                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))}/>
+                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/>
                       </FormControl>
                        <FormMessage />
                     </FormItem>
