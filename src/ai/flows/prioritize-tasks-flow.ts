@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 const TaskSchema = z.object({
   id: z.string(),
+  userId: z.string(),
   text: z.string(),
   status: z.string(),
   deadline: z.string(),

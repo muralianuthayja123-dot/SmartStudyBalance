@@ -4,6 +4,7 @@ export type TaskStatus = 'pending' | 'completed' | 'skipped';
 
 export type Task = {
   id: string;
+  userId: string;
   text: string;
   status: TaskStatus;
   deadline: string;

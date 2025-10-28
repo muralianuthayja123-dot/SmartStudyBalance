@@ -44,10 +44,12 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask, onTas
           // Convert tasks to a plain format suitable for the server function
           const plainTasks = pendingTasks.map(t => ({
             id: t.id,
+            userId: (t as any).userId,
             text: t.text,
             status: t.status,
             deadline: t.deadline,
             // Don't pass priority, let the AI figure it out.
+            // also no createdAt because it's a complex object
           }));
 
           const result = await prioritizeTasks({
@@ -100,7 +102,9 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask, onTas
             Your New Task Schedule is Ready!
           </DialogTitle>
           {isLoading ? (
-            <Skeleton className="h-4 w-3/4 mt-1" />
+             <div className="mt-1">
+                <Skeleton className="h-4 w-3/4" />
+             </div>
            ) : (
             <DialogDescription>
               {scheduleReason}

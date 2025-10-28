@@ -32,7 +32,7 @@ export function useTasks(userId?: string) {
     (text: string, deadline: string) => {
       if (!tasksCollection || !userId) return;
       
-      const newTaskData: Omit<Task, 'id' | 'createdAt' | 'priority' | 'completedAt'> & { userId: string, createdAt: Timestamp, deadline: string } = {
+      const newTaskData: Omit<Task, 'id' | 'createdAt' | 'priority' | 'completedAt' | 'userId'> & { userId: string, createdAt: Timestamp, deadline: string } = {
         userId, 
         text,
         status: 'pending',
