@@ -1,66 +1,61 @@
 /**
- * @file Firestore Security Rules for StudyWise Application
- * @version Prototyping Mode - Authorization Focused
+ * @fileoverview Firestore Security Rules for StudyWise application.
  *
- * @description
- * This ruleset enforces a strict user-ownership model for personal data
- * while allowing public read access to a shared pool of break activities.
- * It prioritizes security and ease of reasoning, omitting data validation
- * to accelerate prototyping.
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user-specific data,
+ * with globally readable data for break activities.
  *
  * Data Structure:
- * - /users/{userId}: User profile information.
- * - /users/{userId}/tasks/{taskId}: Tasks associated with a user.
- * - /users/{userId}/pomodoroSessions/{pomodoroSessionId}: Pomodoro sessions for each task
- * - /users/{userId}/notificationPreferences/{notificationPreferenceId}: Notification preferences for each user.
- * - /breakActivities/{breakActivityId}: Globally available break activities.
+ * - /users/{userId}: User profiles, accessible only by the user themselves.
+ * - /users/{userId}/tasks/{taskId}: Tasks owned by a specific user, accessible only by that user.
+ * - /users/{userId}/pomodoroSessions/{pomodoroSessionId}: Pomodoro sessions for a task, accessible only by the task owner (user).
+ * - /users/{userId}/notificationPreferences/{notificationPreferenceId}: Notification preferences, accessible only by the user.
+ * - /breakActivities/{breakActivityId}: Publicly readable list of break activities.  Write access is not granted in this prototype.
  *
  * Key Security Decisions:
- * - Strict user ownership: Users can only access their own data under /users/{userId}.
- * - Public read access for break activities: Allows the app to display a list of suggested activities.
- * - No user listing: Listing all users is disallowed for privacy.
- * - No data validation: Input data is not validated beyond authorization checks to enable rapid prototyping.
+ * - User data is strictly segregated and only accessible by the owning user.
+ * - Listing of other users is forbidden.
+ * - Public read access is enabled for break activities.
  *
  * Denormalization for Authorization:
- * - User-owned documents (Tasks, PomodoroSessions, NotificationPreferences) include the userId in their path. This avoids the need for `get()` calls to verify ownership, improving performance and security.
+ *  - User ID is embedded within documents under `/users/{userId}` to ensure path consistency and easy ownership checks.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Secures user profiles. Only the authenticated user can read/write their own profile.
+     * @description Secures user profiles, allowing only the owning user to read and write their own profile.
      * @path /users/{userId}
-     * @allow (create) User with ID 'user123' creates their own profile.
-     *          request.auth.uid == 'user123'
-     * @allow (get, update, delete) User with ID 'user123' reads/writes their own profile.
-     *          request.auth.uid == 'user123'
-     * @deny  (create, get, update, delete) User with ID 'user456' attempts to access user 'user123' profile.
-     *          request.auth.uid == 'user456'
+     * @allow (create) User with ID 'user123' can create their profile.
+     * @allow (get) User with ID 'user123' can read their profile.
+     * @allow (update) User with ID 'user123' can update their profile.
+     * @allow (delete) User with ID 'user123' can delete their profile.
+     * @deny (create) User with ID 'user123' cannot create profile with ID 'otherUser'.
+     * @deny (get) User with ID 'otherUser' cannot read profile with ID 'user123'.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
       function isOwner(userId) {
         return request.auth.uid == userId;
       }
-
       allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Secures tasks for each user. Only the authenticated user who owns the tasks can read/write them.
+     * @description Secures tasks under a user's profile, allowing only the owning user to manage their own tasks.
      * @path /users/{userId}/tasks/{taskId}
-     * @allow (create) User 'user123' creates a task for themselves.
-     *          request.auth.uid == 'user123' && request.resource.data.userId == 'user123'
-     * @allow (get, update, delete) User 'user123' reads/writes their own task.
-     *          request.auth.uid == 'user123'
-     * @deny  (create, get, update, delete) User 'user456' attempts to access task of user 'user123'.
-     *          request.auth.uid == 'user456'
-     * @principle Enforces document ownership for all operations, validates user ID on creation.
+     * @allow (create) User with ID 'user123' can create a task under their profile.
+     * @allow (get) User with ID 'user123' can read a task under their profile.
+     * @allow (update) User with ID 'user123' can update a task under their profile.
+     * @allow (delete) User with ID 'user123' can delete a task under their profile.
+     * @deny (create) User with ID 'otherUser' cannot create a task under user 'user123'.
+     * @deny (get) User with ID 'otherUser' cannot read a task under user 'user123'.
+     * @principle Restricts access to a user's own data tree.
      */
     match /users/{userId}/tasks/{taskId} {
       function isOwner(userId) {
@@ -69,22 +64,22 @@ service cloud.firestore {
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
-        /**
-         * @description Secures Pomodoro sessions for each task. Only the authenticated user who owns the task can read/write the Pomodoro sessions.
-         * @path /users/{userId}/pomodoroSessions/{pomodoroSessionId}
-         * @allow (create) User 'user123' creates a Pomodoro session for their task.
-         *          request.auth.uid == 'user123'
-         * @allow (get, update, delete) User 'user123' reads/writes their own Pomodoro session.
-         *          request.auth.uid == 'user123'
-         * @deny  (create, get, update, delete) User 'user456' attempts to access Pomodoro session of user 'user123'.
-         *          request.auth.uid == 'user456'
-         * @principle Enforces document ownership for all operations.
-         */
+    /**
+     * @description Secures Pomodoro sessions under a user's tasks, allowing only the owning user to manage their own sessions.
+     * @path /users/{userId}/pomodoroSessions/{pomodoroSessionId}
+     * @allow (create) User with ID 'user123' can create a Pomodoro session under their task.
+     * @allow (get) User with ID 'user123' can read a Pomodoro session under their task.
+     * @allow (update) User with ID 'user123' can update a Pomodoro session under their task.
+     * @allow (delete) User with ID 'user123' can delete a Pomodoro session under their task.
+     * @deny (create) User with ID 'otherUser' cannot create a Pomodoro session under user 'user123'.
+     * @deny (get) User with ID 'otherUser' cannot read a Pomodoro session under user 'user123'.
+     * @principle Restricts access to a user's own data tree.
+     */
     match /users/{userId}/pomodoroSessions/{pomodoroSessionId} {
       function isOwner(userId) {
         return request.auth.uid == userId;
@@ -93,20 +88,20 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Secures notification preferences for each user. Only the authenticated user can read/write their own notification preferences.
+     * @description Secures notification preferences, allowing only the owning user to manage their own preferences.
      * @path /users/{userId}/notificationPreferences/{notificationPreferenceId}
-     * @allow (create) User 'user123' creates their own notification preferences.
-     *          request.auth.uid == 'user123'
-     * @allow (get, update, delete) User 'user123' reads/writes their own notification preferences.
-     *          request.auth.uid == 'user123'
-     * @deny  (create, get, update, delete) User 'user456' attempts to access notification preferences of user 'user123'.
-     *          request.auth.uid == 'user456'
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with ID 'user123' can create notification preferences under their profile.
+     * @allow (get) User with ID 'user123' can read notification preferences under their profile.
+     * @allow (update) User with ID 'user123' can update notification preferences under their profile.
+     * @allow (delete) User with ID 'user123' can delete notification preferences under their profile.
+     * @deny (create) User with ID 'otherUser' cannot create notification preferences under user 'user123'.
+     * @deny (get) User with ID 'otherUser' cannot read notification preferences under user 'user123'.
+     * @principle Restricts access to a user's own data tree.
      */
     match /users/{userId}/notificationPreferences/{notificationPreferenceId} {
       function isOwner(userId) {
@@ -115,30 +110,24 @@ service cloud.firestore {
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Provides public read access to break activities. Only authenticated users can create break activities.
+     * @description Allows public read access to break activities.  Write operations are not permitted in this prototype.
      * @path /breakActivities/{breakActivityId}
-     * @allow (get, list) Any user can read the list of break activities.
-     *          true
-     * @allow (create) An authenticated user creates a new break activity.
-     *          request.auth.uid != null
-     * @deny  (update, delete) No one can update or delete existing break activities.
-     *          false
-     * @principle Allows public read access while restricting writes to authenticated users.
+     * @allow (get) Any user can read break activities.
+     * @allow (list) Any user can list break activities.
+     * @deny (create) No one can create break activities.
+     * @deny (update) No one can update break activities.
+     * @deny (delete) No one can delete break activities.
      */
     match /breakActivities/{breakActivityId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn();
+      allow create: if false;
       allow update: if false;
       allow delete: if false;
     }
