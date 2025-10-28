@@ -50,7 +50,8 @@ export default function Home() {
         if (todayLogIndex > -1) {
           const updatedLog = { ...newLog[todayLogIndex] };
           updatedLog.count += 1;
-          updatedLog.tasksCompleted = [...new Set([...updatedLog.tasksCompleted, ...completedTaskIds])];
+          const existingTasks = updatedLog.tasksCompleted || [];
+          updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
           newLog[todayLogIndex] = updatedLog;
         } else {
           newLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
