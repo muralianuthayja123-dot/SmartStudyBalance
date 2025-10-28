@@ -29,35 +29,28 @@ export function useTasks(userId?: string) {
   const { data: tasks, isLoading } = useCollection<Task>(tasksCollection);
 
   const addTask = useCallback(
-    (text: string, deadline?: string) => {
-      if (!tasksCollection) return;
+    (text: string, deadline: string) => {
+      if (!tasksCollection || !userId) return;
       
-      const newTaskData: Omit<Task, 'id' | 'createdAt' | 'priority'> & { createdAt: Timestamp; priority: 'High' | 'Medium' | 'Low'; deadline?: string } = {
+      const newTaskData: Omit<Task, 'id' | 'createdAt' | 'priority'> & { userId: string, createdAt: Timestamp, deadline: string } = {
+        userId, // Add userId to the task data
         text,
         status: 'pending',
-        priority: 'Medium', // Default priority, AI will update it
         createdAt: Timestamp.now(),
+        deadline,
       };
-
-      if (deadline) {
-        newTaskData.deadline = deadline;
-      }
 
       addDocumentNonBlocking(tasksCollection, newTaskData);
     },
-    [tasksCollection]
+    [tasksCollection, userId]
   );
 
   const updateTask = useCallback(
-    (id: string, text: string, deadline?: string) => {
+    (id: string, text: string, deadline: string) => {
       if (!tasksCollection) return;
       const taskDoc = doc(tasksCollection, id);
-      const updatedFields: Partial<Task> = { text };
+      const updatedFields: Partial<Task> = { text, deadline };
 
-      if (deadline) {
-        updatedFields.deadline = deadline;
-      }
-      
       updateDocumentNonBlocking(taskDoc, updatedFields);
     },
     [tasksCollection]
