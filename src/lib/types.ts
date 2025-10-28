@@ -9,6 +9,7 @@ export type Task = {
   deadline: string;
   priority: 'High' | 'Medium' | 'Low';
   createdAt: Timestamp;
+  completedAt?: Timestamp;
 };
 
 export type SessionType = 'pomodoro' | 'shortBreak' | 'longBreak';

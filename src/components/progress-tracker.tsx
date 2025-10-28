@@ -4,7 +4,7 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, TooltipProps
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { useMemo } from 'react';
-import { subDays, format } from 'date-fns';
+import { subDays, format, isToday, parseISO } from 'date-fns';
 import { Task } from '@/lib/types';
 
 type SessionLog = {
@@ -18,7 +18,7 @@ type ProgressTrackerProps = {
   tasks: Task[];
 };
 
-const DAILY_GOAL = 8;
+const DAILY_GOAL = 5; // Goal is now based on number of tasks
 
 const CustomTooltip = ({ active, payload, label, tasks }: TooltipProps<number, string> & { tasks: Task[] }) => {
   if (active && payload && payload.length) {
@@ -45,9 +45,17 @@ const CustomTooltip = ({ active, payload, label, tasks }: TooltipProps<number, s
 };
 
 export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
-  const today = new Date().toISOString().split('T')[0];
-  const pomodorosToday = sessionLog.find(log => log.date === today)?.count || 0;
-  const progressPercentage = Math.min((pomodorosToday / DAILY_GOAL) * 100, 100);
+  const { tasksCompletedToday, progressPercentage } = useMemo(() => {
+    const completedToday = tasks.filter(
+      task =>
+        task.status === 'completed' &&
+        task.completedAt &&
+        isToday(task.completedAt.toDate())
+    ).length;
+
+    const percentage = Math.min((completedToday / DAILY_GOAL) * 100, 100);
+    return { tasksCompletedToday: completedToday, progressPercentage: percentage };
+  }, [tasks]);
 
   const weeklyData = useMemo(() => {
     const data = [];
@@ -58,7 +66,6 @@ export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
       const dateString = date.toISOString().split('T')[0];
       const log = sessionLog.find(log => log.date === dateString);
       
-      // Filter out completed tasks that no longer exist
       const validCompletedTasks = (log && log.tasksCompleted) ? log.tasksCompleted.filter(id => existingTaskIds.has(id)) : [];
 
       data.push({
@@ -81,13 +88,13 @@ export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
           <div className="mb-2 flex items-baseline justify-between">
             <h3 className="text-lg font-medium">Today's Goal</h3>
             <p className="text-sm text-muted-foreground">
-              <span className="font-bold text-primary">{pomodorosToday}</span> / {DAILY_GOAL} Pomodoros
+              <span className="font-bold text-primary">{tasksCompletedToday}</span> / {DAILY_GOAL} Tasks
             </p>
           </div>
-          <Progress value={progressPercentage} aria-label={`${pomodorosToday} out of ${DAILY_GOAL} pomodoros completed`} />
+          <Progress value={progressPercentage} aria-label={`${tasksCompletedToday} out of ${DAILY_GOAL} tasks completed`} />
         </div>
         <div>
-          <h3 className="mb-4 text-lg font-medium">This Week</h3>
+          <h3 className="mb-4 text-lg font-medium">This Week (Pomodoros)</h3>
           <div className="h-[200px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weeklyData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>

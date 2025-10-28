@@ -32,8 +32,8 @@ export function useTasks(userId?: string) {
     (text: string, deadline: string) => {
       if (!tasksCollection || !userId) return;
       
-      const newTaskData: Omit<Task, 'id' | 'createdAt' | 'priority'> & { userId: string, createdAt: Timestamp, deadline: string } = {
-        userId, // Add userId to the task data
+      const newTaskData: Omit<Task, 'id' | 'createdAt' | 'priority' | 'completedAt'> & { userId: string, createdAt: Timestamp, deadline: string } = {
+        userId, 
         text,
         status: 'pending',
         createdAt: Timestamp.now(),
@@ -69,7 +69,13 @@ export function useTasks(userId?: string) {
     (id: string, status: TaskStatus) => {
       if (!tasksCollection) return;
       const taskDoc = doc(tasksCollection, id);
-      updateDocumentNonBlocking(taskDoc, { status });
+      const updateData: Partial<Task> = { status };
+      if (status === 'completed') {
+        updateData.completedAt = Timestamp.now();
+      } else {
+        updateData.completedAt = undefined;
+      }
+      updateDocumentNonBlocking(taskDoc, updateData);
     },
     [tasksCollection]
   );
