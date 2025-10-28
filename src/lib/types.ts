@@ -1,3 +1,5 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export type TaskStatus = 'pending' | 'completed' | 'skipped';
 
 export type Task = {
@@ -5,6 +7,8 @@ export type Task = {
   text: string;
   status: TaskStatus;
   deadline?: string;
+  priority: 'High' | 'Medium' | 'Low';
+  createdAt: Timestamp;
 };
 
 export type SessionType = 'pomodoro' | 'shortBreak' | 'longBreak';

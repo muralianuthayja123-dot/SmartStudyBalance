@@ -11,8 +11,10 @@ import { PomodoroTimer } from '@/components/pomodoro-timer';
 import { TaskPlanner } from '@/components/task-planner';
 import { ProgressTracker } from '@/components/progress-tracker';
 import { AiBreakSuggestion } from '@/components/ai-break-suggestion';
+import { AiTaskSuggestion } from '@/components/ai-task-suggestion';
 import { useToast } from '@/hooks/use-toast';
 import { differenceInHours, parseISO } from 'date-fns';
+import { useFirebase } from '@/firebase';
 
 type SessionLog = {
   date: string;
@@ -23,8 +25,10 @@ type SessionLog = {
 export default function Home() {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
   const [sessionLog, setSessionLog] = useState<SessionLog[]>([]);
-  const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks();
+  const { user, isUserLoading } = useFirebase();
+  const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
   const [showAiSuggestion, setShowAiSuggestion] = useState(false);
+  const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
   const { requestPermission, sendNotification } = useNotifications();
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
@@ -54,6 +58,7 @@ export default function Home() {
       setShowAiSuggestion(true);
     } else {
        sendNotification('Break is over!', "Let's get back to it.");
+       setShowAiTaskSuggestion(true);
     }
 
     const pomodorosToday = sessionLog.find(log => log.date === new Date().toISOString().split('T')[0])?.count ?? 0;
@@ -118,11 +123,18 @@ export default function Home() {
   }, [tasks, toast]);
 
 
-  if (!isMounted) {
+  if (!isMounted || isUserLoading) {
     return null; // or a loading skeleton
   }
 
   const completedTasksText = tasks.filter(t => t.status === 'completed').map(t => t.text).join(', ') || 'No tasks completed yet.';
+  
+  const startSuggestedTask = (suggestedTask: Task) => {
+    setSessionType('pomodoro');
+    // Potentially highlight the suggested task in the planner
+    console.log("Starting suggested task:", suggestedTask);
+    startTimer();
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -158,6 +170,12 @@ export default function Home() {
         onOpenChange={setShowAiSuggestion}
         completedTasks={completedTasksText}
         sessionDuration={settings.pomodoro.toString()}
+      />
+       <AiTaskSuggestion
+        open={showAiTaskSuggestion}
+        onOpenChange={setShowAiTaskSuggestion}
+        tasks={tasks}
+        onStartTask={startSuggestedTask}
       />
     </div>
   );
