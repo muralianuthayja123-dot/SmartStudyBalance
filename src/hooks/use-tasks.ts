@@ -6,6 +6,7 @@ import {
   query,
   where,
   Timestamp,
+  deleteField,
 } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import {
@@ -69,11 +70,11 @@ export function useTasks(userId?: string) {
     (id: string, status: TaskStatus) => {
       if (!tasksCollection) return;
       const taskDoc = doc(tasksCollection, id);
-      const updateData: Partial<Task> = { status };
+      const updateData: Partial<Task> & { completedAt?: Timestamp | ReturnType<typeof deleteField> } = { status };
       if (status === 'completed') {
         updateData.completedAt = Timestamp.now();
       } else {
-        updateData.completedAt = undefined;
+        updateData.completedAt = deleteField();
       }
       updateDocumentNonBlocking(taskDoc, updateData);
     },
