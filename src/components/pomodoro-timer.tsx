@@ -1,11 +1,11 @@
 'use client';
 
-import { Play, Pause, RotateCcw } from 'lucide-react';
+import { Play, Pause, RotateCcw, Forward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatTime } from '@/lib/utils';
-import type { SessionType, TimerSettings } from '@/lib/types';
+import type { SessionType, TimerSettings, Task } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 type PomodoroTimerProps = {
@@ -16,6 +16,8 @@ type PomodoroTimerProps = {
   onReset: () => void;
   onSessionTypeChange: (sessionType: SessionType) => void;
   settings: TimerSettings;
+  activeTask: Task | undefined;
+  onStartNext: () => void;
 };
 
 const sessionTypeLabels: Record<SessionType, string> = {
@@ -32,6 +34,8 @@ export function PomodoroTimer({
   onReset,
   onSessionTypeChange,
   settings,
+  activeTask,
+  onStartNext,
 }: PomodoroTimerProps) {
   
   const totalDuration = (settings[sessionType] * 60);
@@ -39,6 +43,8 @@ export function PomodoroTimer({
   const strokeDashoffset = 283 * (1 - progress / 100);
 
   const timerColorClass = sessionType === 'pomodoro' ? 'text-primary' : 'text-accent';
+  
+  const canStartTimer = !!activeTask || sessionType !== 'pomodoro';
 
   return (
     <Card>
@@ -76,16 +82,23 @@ export function PomodoroTimer({
               transform="rotate(-90 50 50)"
             />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="font-mono text-6xl font-bold tracking-tighter text-foreground">
               {formatTime(time)}
             </span>
-            <p className="text-sm text-muted-foreground">{sessionTypeLabels[sessionType]}</p>
+            {activeTask && sessionType === 'pomodoro' ? (
+                <p className="mt-1 max-w-[150px] truncate text-sm font-medium text-primary" title={activeTask.text}>
+                  {activeTask.text}
+                </p>
+            ) : (
+                <p className="text-sm text-muted-foreground">{sessionTypeLabels[sessionType]}</p>
+            )}
+            
           </div>
         </div>
 
         <div className="flex items-center gap-4">
-          <Button onClick={onStartPause} size="lg" className="w-32">
+          <Button onClick={onStartPause} size="lg" className="w-32" disabled={!canStartTimer && !isRunning}>
             {isRunning ? <Pause className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5" />}
             {isRunning ? 'Pause' : 'Start'}
           </Button>
@@ -93,6 +106,15 @@ export function PomodoroTimer({
             <RotateCcw className="h-5 w-5" />
           </Button>
         </div>
+         {!activeTask && sessionType === 'pomodoro' && (
+          <div className='text-center'>
+            <p className='text-sm text-muted-foreground'>Please select a task to begin a session.</p>
+             <Button variant='link' className='h-auto p-0 mt-1' onClick={onStartNext}>
+              Or let AI pick your next task
+              <Forward className='ml-1 h-4 w-4' />
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

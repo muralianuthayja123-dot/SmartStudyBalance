@@ -12,9 +12,8 @@ import { ProgressTracker } from '@/components/progress-tracker';
 import { AiBreakSuggestion } from '@/components/ai-break-suggestion';
 import { AiTaskSuggestion } from '@/components/ai-task-suggestion';
 import { useToast } from '@/hooks/use-toast';
-import { differenceInHours, parseISO } from 'date-fns';
 import { useFirebase } from '@/firebase';
-import { useNotifications } from '@/hooks/use-notifications';
+import { CompletedTasks } from '@/components/completed-tasks';
 
 type SessionLog = {
   date: string;
@@ -31,14 +30,18 @@ export default function Home() {
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
-  const { sendNotification } = useNotifications();
-
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
 
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
     if (completedSessionType === 'pomodoro') {
       const today = new Date().toISOString().split('T')[0];
-      const completedTasksDuringSession = tasks.filter(t => t.status === 'completed' && !sessionLog.flatMap(l => l.tasksCompleted).includes(t.id)).map(t => t.text);
       
+      // If a task was active, mark it as completed.
+      if (activeTaskId) {
+        setTaskStatus(activeTaskId, 'completed');
+        setActiveTaskId(null);
+      }
+
       setSessionLog(prevLog => {
         const todayLogIndex = prevLog.findIndex(log => log.date === today);
         let newLog = [...prevLog];
@@ -55,10 +58,8 @@ export default function Home() {
         return newLog;
       });
 
-      sendNotification('Work session over!', `You completed: ${completedTasksDuringSession.join(', ') || 'a pomodoro session'}. Time for a break.`);
       setShowAiSuggestion(true);
     } else {
-       sendNotification('Break is over!', "Let's get back to it.");
        setShowAiTaskSuggestion(true);
     }
 
@@ -72,7 +73,7 @@ export default function Home() {
       nextSession = 'pomodoro';
     }
     setSessionType(nextSession);
-  }, [settings.longBreakInterval, sessionLog, setSessionLog, tasks, sendNotification]);
+  }, [settings.longBreakInterval, sessionLog, setSessionLog, tasks, activeTaskId, setTaskStatus]);
 
   const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
     settings,
@@ -89,6 +90,10 @@ export default function Home() {
     if (storedSessionLog) {
       setSessionLog(JSON.parse(storedSessionLog));
     }
+     const lastActiveTask = localStorage.getItem('activeTaskId');
+    if (lastActiveTask) {
+      setActiveTaskId(lastActiveTask);
+    }
   }, []);
 
   useEffect(() => {
@@ -100,27 +105,13 @@ export default function Home() {
   useEffect(() => {
     if(isMounted) {
       localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
+       if (activeTaskId) {
+        localStorage.setItem('activeTaskId', activeTaskId);
+      } else {
+        localStorage.removeItem('activeTaskId');
+      }
     }
-  }, [sessionLog, isMounted]);
-
-  useEffect(() => {
-    const checkDeadlines = () => {
-      tasks.forEach(task => {
-        if (task.deadline && task.status === 'pending') {
-          const hoursLeft = differenceInHours(parseISO(task.deadline), new Date());
-          if (hoursLeft > 0 && hoursLeft <= 24) {
-            toast({
-              title: 'Deadline Approaching!',
-              description: `Task "${task.text}" is due in less than 24 hours.`,
-            });
-          }
-        }
-      });
-    };
-
-    const intervalId = setInterval(checkDeadlines, 1000 * 60 * 60); // Check every hour
-    return () => clearInterval(intervalId);
-  }, [tasks, toast]);
+  }, [sessionLog, isMounted, activeTaskId]);
 
 
   if (!isMounted || isUserLoading) {
@@ -129,18 +120,17 @@ export default function Home() {
 
   const completedTasksText = tasks.filter(t => t.status === 'completed').map(t => t.text).join(', ') || 'No tasks completed yet.';
   
-  const startSuggestedTask = (suggestedTask: Task) => {
+  const handleStartTask = (task: Task) => {
+    setActiveTaskId(task.id);
     setSessionType('pomodoro');
-    // Potentially highlight the suggested task in the planner
-    console.log("Starting suggested task:", suggestedTask);
     startTimer();
   };
   
   const handleTasksPrioritized = (prioritizedTasks: Task[]) => {
-    // This function will be called by the AI suggestion component
-    // with the newly sorted and prioritized list of tasks.
     bulkUpdateTasks(prioritizedTasks);
   };
+  
+  const activeTask = tasks.find(t => t.id === activeTaskId);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -156,17 +146,22 @@ export default function Home() {
               onReset={resetTimer}
               onSessionTypeChange={setSessionType}
               settings={settings}
+              activeTask={activeTask}
+              onStartNext={() => setShowAiTaskSuggestion(true)}
             />
             <ProgressTracker sessionLog={sessionLog} tasks={tasks} />
           </div>
-          <div className="grid auto-rows-max items-start gap-4">
+          <div className="grid auto-rows-max items-start gap-4 lg:col-span-1">
             <TaskPlanner
               tasks={tasks}
               onAddTask={addTask}
               onUpdateTask={updateTask}
               onDeleteTask={deleteTask}
               onSetTaskStatus={setTaskStatus}
+              onStartTask={handleStartTask}
+              activeTaskId={activeTaskId}
             />
+             <CompletedTasks tasks={tasks} onSetTaskStatus={setTaskStatus} />
           </div>
         </div>
       </main>
@@ -180,7 +175,7 @@ export default function Home() {
         open={showAiTaskSuggestion}
         onOpenChange={setShowAiTaskSuggestion}
         tasks={tasks}
-        onStartTask={startSuggestedTask}
+        onStartTask={handleStartTask}
         onTasksPrioritized={handleTasksPrioritized}
       />
     </div>
