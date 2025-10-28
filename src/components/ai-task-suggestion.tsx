@@ -41,14 +41,9 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask }: AiT
 
         try {
           const timeOfDay = new Date().toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
-          // The AI flow expects a specific format, so we map our tasks.
-          const formattedTasks = pendingTasks.map(t => ({
-            ...t,
-            deadline: t.deadline || undefined, // Ensure deadline is optional string
-          }));
-
+          
           const result = await prioritizeTasks({
-            tasks: formattedTasks,
+            tasks: pendingTasks,
             timeOfDay,
           });
           

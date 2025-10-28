@@ -6,7 +6,7 @@ export type Task = {
   id: string;
   text: string;
   status: TaskStatus;
-  deadline?: string;
+  deadline: string;
   priority: 'High' | 'Medium' | 'Low';
   createdAt: Timestamp;
 };

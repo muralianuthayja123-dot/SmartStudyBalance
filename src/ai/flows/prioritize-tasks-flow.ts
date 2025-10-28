@@ -15,7 +15,7 @@ const TaskSchema = z.object({
   id: z.string(),
   text: z.string(),
   status: z.string(),
-  deadline: z.string().optional(),
+  deadline: z.string(),
   priority: z.enum(['High', 'Medium', 'Low']),
 });
 
@@ -46,15 +46,18 @@ const prompt = ai.definePrompt({
   output: { schema: PrioritizeTasksOutputSchema },
   prompt: `You are an expert productivity assistant. Your goal is to help a student prioritize their tasks and suggest the most important one to work on next.
 
-  Analyze the following list of tasks. Consider their deadlines, priority levels, and the current time of day ({{{timeOfDay}}}).
+  Analyze the following list of tasks. Consider their deadlines and the current time of day ({{{timeOfDay}}}).
+  Infer the importance and effort of each task from its description.
   
+  Assign a priority of 'High', 'Medium', or 'Low' to each task.
+
   Tasks:
   {{#each tasks}}
-  - {{text}} (Priority: {{priority}}, Deadline: {{#if deadline}}{{deadline}}{{else}}None{{/if}}, Status: {{status}})
+  - {{text}} (Deadline: {{deadline}}, Status: {{status}})
   {{/each}}
   
   Based on this information:
-  1.  Return the full list of tasks sorted in the order the user should approach them. The most urgent and important tasks should come first. Only include tasks with a 'pending' status in the final sorted list that you recommend.
+  1.  Return the full list of tasks with your assigned priority level, sorted in the order the user should approach them. The most urgent and important tasks should come first. Only include tasks with a 'pending' status in the final sorted list that you recommend.
   2.  Identify the single most critical task for the user to start right now.
   3.  Provide a short, motivating reason for why that specific task is the top priority.
   `,

@@ -11,11 +11,12 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
 import { format, parseISO } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { useToast } from '@/hooks/use-toast';
 
 type TaskPlannerProps = {
   tasks: Task[];
-  onAddTask: (text: string, deadline?: string, priority?: 'High' | 'Medium' | 'Low') => void;
-  onUpdateTask: (id: string, text: string, deadline?: string, priority?: 'High' | 'Medium' | 'Low') => void;
+  onAddTask: (text: string, deadline: string) => void;
+  onUpdateTask: (id: string, text: string, deadline: string) => void;
   onDeleteTask: (id: string) => void;
   onSetTaskStatus: (id: string, status: TaskStatus) => void;
   onBulkUpdateTasks: (tasks: Task[]) => void;
@@ -31,34 +32,59 @@ export function TaskPlanner({
 }: TaskPlannerProps) {
   const [newTaskText, setNewTaskText] = useState('');
   const [newTaskDeadline, setNewTaskDeadline] = useState<Date | undefined>();
-  const [newTaskPriority, setNewTaskPriority] = useState<'High' | 'Medium' | 'Low'>('Medium');
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
   const [editingDeadline, setEditingDeadline] = useState<Date | undefined>();
-  const [editingPriority, setEditingPriority] = useState<'High' | 'Medium' | 'Low'>('Medium');
   const [filter, setFilter] = useState<TaskStatus | 'all'>('all');
   const editInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   const handleAddTask = () => {
-    if (newTaskText.trim()) {
-      onAddTask(newTaskText.trim(), newTaskDeadline?.toISOString(), newTaskPriority);
-      setNewTaskText('');
-      setNewTaskDeadline(undefined);
-      setNewTaskPriority('Medium');
+    if (!newTaskText.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Task",
+        description: "Task text cannot be empty.",
+      });
+      return;
     }
+    if (!newTaskDeadline) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Task",
+        description: "Please select a deadline for your task.",
+      });
+      return;
+    }
+    onAddTask(newTaskText.trim(), newTaskDeadline.toISOString());
+    setNewTaskText('');
+    setNewTaskDeadline(undefined);
   };
 
   const handleEdit = (task: Task) => {
     setEditingTaskId(task.id);
     setEditingText(task.text);
     setEditingDeadline(task.deadline ? parseISO(task.deadline) : undefined);
-    setEditingPriority(task.priority);
   };
   
   const handleSaveEdit = (id: string) => {
-    if (editingText.trim()) {
-      onUpdateTask(id, editingText.trim(), editingDeadline?.toISOString(), editingPriority);
+    if (!editingText.trim()) {
+       toast({
+        variant: "destructive",
+        title: "Invalid Task",
+        description: "Task text cannot be empty.",
+      });
+      return;
     }
+    if (!editingDeadline) {
+       toast({
+        variant: "destructive",
+        title: "Invalid Task",
+        description: "Please select a deadline for your task.",
+      });
+      return;
+    }
+    onUpdateTask(id, editingText.trim(), editingDeadline.toISOString());
     setEditingTaskId(null);
   };
 
@@ -155,16 +181,6 @@ export function TaskPlanner({
               <div className="ml-auto flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                 {editingTaskId === task.id ? (
                   <div className="flex items-center gap-1">
-                    <Select value={editingPriority} onValueChange={(value) => setEditingPriority(value as any)}>
-                      <SelectTrigger className='w-[100px] h-8'>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="High">High</SelectItem>
-                        <SelectItem value="Medium">Medium</SelectItem>
-                        <SelectItem value="Low">Low</SelectItem>
-                      </SelectContent>
-                    </Select>
                     <Popover>
                         <PopoverTrigger asChild>
                             <Button variant="outline" size="icon" className='h-8 w-8'>
@@ -218,16 +234,6 @@ export function TaskPlanner({
             onKeyDown={(e) => e.key === 'Enter' && handleAddTask()}
           />
           <div className='flex items-center gap-2'>
-            <Select value={newTaskPriority} onValueChange={(value) => setNewTaskPriority(value as any)}>
-              <SelectTrigger className='w-[120px]'>
-                <SelectValue placeholder="Priority"/>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="High">High</SelectItem>
-                <SelectItem value="Medium">Medium</SelectItem>
-                <SelectItem value="Low">Low</SelectItem>
-              </SelectContent>
-            </Select>
             <Popover>
                 <PopoverTrigger asChild>
                     <Button variant="outline" className='w-full justify-start text-left font-normal'>
