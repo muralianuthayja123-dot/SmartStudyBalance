@@ -31,13 +31,15 @@ export function useTasks(userId?: string) {
   const addTask = useCallback(
     (text: string, deadline?: string, priority?: 'High' | 'Medium' | 'Low') => {
       if (!tasksCollection) return;
-      const newTask: Omit<Task, 'id'> = {
+      const newTask: Omit<Task, 'id' | 'deadline'> & { deadline?: string } = {
         text,
         status: 'pending',
-        deadline,
         priority: priority || 'Medium',
         createdAt: Timestamp.now(),
       };
+      if (deadline) {
+        newTask.deadline = deadline;
+      }
       addDocumentNonBlocking(tasksCollection, newTask);
     },
     [tasksCollection]
@@ -48,8 +50,17 @@ export function useTasks(userId?: string) {
       if (!tasksCollection) return;
       const taskDoc = doc(tasksCollection, id);
       const updatedFields: Partial<Task> = { text };
-      if (deadline) updatedFields.deadline = deadline;
-      if (priority) updatedFields.priority = priority;
+      
+      if (deadline) {
+        updatedFields.deadline = deadline;
+      } else {
+        // If you want to remove the deadline, you would need a specific mechanism
+        // For now, we only set it if provided. If undefined, it's not included in the update.
+      }
+
+      if (priority) {
+        updatedFields.priority = priority;
+      }
       updateDocumentNonBlocking(taskDoc, updatedFields);
     },
     [tasksCollection]
