@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle2, CircleSlash, History, Forward } from 'lucide-react';
+import { CheckCircle2, History, SkipForward, Redo2 } from 'lucide-react';
 import type { Task, TaskStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
@@ -43,7 +43,7 @@ export function CompletedTasks({ tasks, onSetTaskStatus }: CompletedTasksProps) 
                     {task.status === 'completed' ? (
                         <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0" />
                     ) : (
-                        <Forward className="h-5 w-5 text-yellow-500 flex-shrink-0" />
+                        <SkipForward className="h-5 w-5 text-yellow-500 flex-shrink-0" />
                     )}
                     <div className='flex-1'>
                         <span className={cn(
@@ -61,15 +61,17 @@ export function CompletedTasks({ tasks, onSetTaskStatus }: CompletedTasksProps) 
                              <p className="text-xs text-yellow-600">Skipped</p>
                          )}
                     </div>
-                    <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 opacity-0 group-hover:opacity-100" 
-                        title="Mark as Pending"
-                        onClick={() => onSetTaskStatus(task.id, 'pending')}
-                    >
-                        <CircleSlash className="h-4 w-4" />
-                    </Button>
+                    {task.status === 'skipped' && (
+                      <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8 opacity-0 group-hover:opacity-100" 
+                          title="Continue Task"
+                          onClick={() => onSetTaskStatus(task.id, 'pending')}
+                      >
+                          <Redo2 className="h-4 w-4" />
+                      </Button>
+                    )}
                 </div>
                 ))
             ) : (

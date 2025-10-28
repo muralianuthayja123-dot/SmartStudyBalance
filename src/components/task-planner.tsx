@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Plus, Trash2, Edit, Check, CalendarIcon, Play, Forward, CircleSlash } from 'lucide-react';
+import { Plus, Trash2, Edit, Check, CalendarIcon, Play, SkipForward } from 'lucide-react';
 import type { Task, TaskStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -193,7 +193,7 @@ export function TaskPlanner({
                           <Play className="h-4 w-4" />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8 text-yellow-500" title="Skip Task" onClick={() => onSetTaskStatus(task.id, 'skipped')}>
-                          <Forward className="h-4 w-4" />
+                          <SkipForward className="h-4 w-4" />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Task" onClick={() => handleEdit(task)}>
                           <Edit className="h-4 w-4" />
