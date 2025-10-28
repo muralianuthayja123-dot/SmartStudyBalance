@@ -29,27 +29,34 @@ export function useTasks(userId?: string) {
   const { data: tasks, isLoading } = useCollection<Task>(tasksCollection);
 
   const addTask = useCallback(
-    (text: string, deadline: string) => {
+    (text: string, deadline?: string) => {
       if (!tasksCollection) return;
-      // The AI will determine the priority, so we can set a default or remove it.
-      // For now, let's keep it as Medium as a default placeholder.
-      const newTask: Omit<Task, 'id' | 'priority'> & { priority: 'High' | 'Medium' | 'Low' } = {
+      
+      const newTaskData: Omit<Task, 'id' | 'createdAt' | 'priority'> & { createdAt: Timestamp; priority: 'High' | 'Medium' | 'Low'; deadline?: string } = {
         text,
         status: 'pending',
-        deadline: deadline,
-        priority: 'Medium', // AI will override this, but schema needs a value.
+        priority: 'Medium', // Default priority, AI will update it
         createdAt: Timestamp.now(),
       };
-      addDocumentNonBlocking(tasksCollection, newTask);
+
+      if (deadline) {
+        newTaskData.deadline = deadline;
+      }
+
+      addDocumentNonBlocking(tasksCollection, newTaskData);
     },
     [tasksCollection]
   );
 
   const updateTask = useCallback(
-    (id: string, text: string, deadline: string) => {
+    (id: string, text: string, deadline?: string) => {
       if (!tasksCollection) return;
       const taskDoc = doc(tasksCollection, id);
-      const updatedFields: Partial<Task> = { text, deadline };
+      const updatedFields: Partial<Task> = { text };
+
+      if (deadline) {
+        updatedFields.deadline = deadline;
+      }
       
       updateDocumentNonBlocking(taskDoc, updatedFields);
     },

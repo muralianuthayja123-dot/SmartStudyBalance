@@ -31,7 +31,7 @@ export function TaskPlanner({
   const [newTaskText, setNewTaskText] = useState('');
   const [newTaskDeadline, setNewTaskDeadline] = useState<Date | undefined>();
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
-  const [editingText, setEditingText] useState('');
+  const [editingText, setEditingText] = useState('');
   const [editingDeadline, setEditingDeadline] = useState<Date | undefined>();
   const [filter, setFilter] = useState<TaskStatus | 'all'>('all');
   const editInputRef = useRef<HTMLInputElement>(null);

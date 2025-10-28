@@ -16,7 +16,9 @@ const TaskSchema = z.object({
   text: z.string(),
   status: z.string(),
   deadline: z.string(),
-  priority: z.enum(['High', 'Medium', 'Low']),
+  // Priority is now determined by the AI, so we make it optional here
+  // and set it in the output.
+  priority: z.enum(['High', 'Medium', 'Low']).optional(),
 });
 
 const PrioritizeTasksInputSchema = z.object({
@@ -26,10 +28,15 @@ const PrioritizeTasksInputSchema = z.object({
 export type PrioritizeTasksInput = z.infer<typeof PrioritizeTasksInputSchema>;
 
 
+const PrioritizedTaskSchema = TaskSchema.extend({
+  priority: z.enum(['High', 'Medium', 'Low']), // Priority is required in the output
+});
+
+
 const PrioritizeTasksOutputSchema = z.object({
-  prioritizedTasks: z.array(TaskSchema).describe("The list of tasks, sorted by priority."),
+  prioritizedTasks: z.array(PrioritizedTaskSchema).describe("The list of tasks, sorted by priority."),
   nextTaskSuggestion: z.object({
-    task: TaskSchema.describe("The single most important task the user should focus on next."),
+    task: PrioritizedTaskSchema.describe("The single most important task the user should focus on next."),
     reason: z.string().describe("A brief, encouraging reason why this task was chosen."),
   }),
 });

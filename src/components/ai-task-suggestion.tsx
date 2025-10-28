@@ -44,14 +44,19 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask, onTas
           const timeOfDay = new Date().toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
           
           const result = await prioritizeTasks({
-            tasks: pendingTasks,
+            tasks: pendingTasks.map(t => ({...t, priority: undefined})), // Remove priority before sending to AI
             timeOfDay,
           });
 
           // The AI flow returns the full list of tasks with updated priorities.
           // We need to pass this back up to the parent to update the global state.
           if (result.prioritizedTasks) {
-            onTasksPrioritized(result.prioritizedTasks);
+            // We need to merge this with the original tasks to not lose completed/skipped ones
+            const updatedTasks = tasks.map(originalTask => {
+                const prioritizedVersion = result.prioritizedTasks.find(p => p.id === originalTask.id);
+                return prioritizedVersion ? { ...originalTask, ...prioritizedVersion } : originalTask;
+            });
+            onTasksPrioritized(updatedTasks);
           }
           
           const nextTask = tasks.find(t => t.id === result.nextTaskSuggestion.task.id);

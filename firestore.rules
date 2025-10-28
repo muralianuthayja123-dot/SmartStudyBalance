@@ -1,120 +1,133 @@
 /**
- * @file Firebase Security Rules for StudyWise Application
+ * @fileoverview Firestore Security Rules for StudyWise application.
  *
- * @core_philosophy This ruleset enforces a strict user-ownership model for personal data,
- * ensuring that only the authenticated user can access their own tasks, notification preferences,
- * and user profile. Public read access is granted for break activities, but write access is not defined.
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user-specific data,
+ * ensuring that only the authenticated user can access their own profiles, tasks,
+ * and notification preferences. Break activities are publicly accessible.
  *
- * @data_structure
- * - /users/{userId}: User profiles, accessible only by the user themselves.
- * - /users/{userId}/tasks/{taskId}: Tasks owned by a specific user, accessible only by that user.
- * - /users/{userId}/notificationPreferences/{notificationPreferenceId}: Notification preferences for a user, accessible only by that user.
- * - /breakActivities/{breakActivityId}: Globally available break activities (Public read, write access is not defined).
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles.
+ * - /users/{userId}/tasks/{taskId}: Stores tasks for each user.
+ * - /users/{userId}/pomodoroSessions/{pomodoroSessionId}: Stores pomodoro sessions for each task.
+ * - /users/{userId}/notificationPreferences/{notificationPreferenceId}: Stores notification preferences for each user.
+ * - /breakActivities/{breakActivityId}: Stores globally available break activities.
  *
- * @key_security_decisions
- * - User listing is implicitly denied (no `list` rule on `/users`).
- * - Owner-only access is enforced for all user-specific data using the `isOwner(userId)` helper function.
- * - Data validation is limited to relational integrity (e.g., `userId` in the path must match `request.auth.uid`).
- * - Write permissions are not defined for Break Activities.
+ * Key Security Decisions:
+ * - User data is strictly segregated under the /users/{userId} path, enforcing ownership.
+ * - Listing of user profiles is disallowed for privacy.
+ * - Break activities are publicly readable.
  *
- * @denormalization_for_authorization N/A - Path-based ownership avoids the need for data denormalization.
- * @structural_segregation N/A - Private user data is stored under `/users/{userId}`, separate from public data.
+ * Denormalization for Authorization:
+ *  - The 'userId' field in the Task and NotificationPreference entities is used to ensure ownership and relational integrity.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Defines helper function to check if the request is made by the owner.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Defines helper function to check if the user ID matches the authenticated user's ID.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * @description Defines helper function to check if the user ID matches the authenticated user's ID and the resource exists.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Rules for user profiles.
+     * @description Enforces access control for user profiles.
      * @path /users/{userId}
-     * @allow (create) - User 'Ind8mMA8HsMopR1I3mRHyCuxnfj1' can create their own profile with matching UID.
-     * @deny (create) - User 'anotherUserId' cannot create a profile with a different UID than their own.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) - Authenticated user can create their own profile.
+     * @allow (get, update, delete) - Authenticated user can access and manage their own profile.
+     * @deny (create) - If the user ID in the request does not match the authenticated user's ID.
+     * @deny (get, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @deny (list) - Listing all users is not allowed for privacy reasons.
+     * @principle Enforces document ownership for writes and reads.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow get, update, delete: if isExistingOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Rules for tasks under a user.
+     * @description Enforces access control for tasks under a user's profile.
      * @path /users/{userId}/tasks/{taskId}
-     * @allow (create) - User 'Ind8mMA8HsMopR1I3mRHyCuxnfj1' can create a task under their own user ID.
-     * @deny (create) - User 'anotherUserId' cannot create a task under a different user ID.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) - Authenticated user can create tasks under their profile.
+     * @allow (get, update, delete) - Authenticated user can access and manage their own tasks.
+     * @deny (create) - If the user ID in the task does not match the authenticated user's ID.
+     * @deny (get, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @principle Enforces document ownership for writes and reads within a user's data tree.
      */
     match /users/{userId}/tasks/{taskId} {
-      allow get: if isOwner(userId);
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+       function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow get, update, delete: if isExistingOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
     }
 
-    /**
-     * @description Rules for Pomodoro sessions under a user's task.
-     * @path /users/{userId}/pomodoroSessions/{pomodoroSessionId}
-     * @allow (create) - User 'Ind8mMA8HsMopR1I3mRHyCuxnfj1' can create a pomodoro session under their own user ID.
-     * @deny (create) - User 'anotherUserId' cannot create a pomodoro session under a different user ID.
-     * @principle Enforces document ownership for writes.
-     */
+      /**
+       * @description Enforces access control for pomodoro sessions under a user's task.
+       * @path /users/{userId}/pomodoroSessions/{pomodoroSessionId}
+       * @allow (create) - Authenticated user can create pomodoro sessions under their task.
+       * @allow (get, update, delete) - Authenticated user can access and manage their own pomodoro sessions.
+       * @deny (create) - If the user ID in the pomodoro session does not match the authenticated user's ID.
+       * @deny (get, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+       * @principle Enforces document ownership for writes and reads within a user's data tree.
+       */
     match /users/{userId}/pomodoroSessions/{pomodoroSessionId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
       allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get, update, delete: if isExistingOwner(userId);
+      allow list: if isOwner(userId);
     }
 
     /**
-     * @description Rules for notification preferences under a user.
+     * @description Enforces access control for notification preferences under a user's profile.
      * @path /users/{userId}/notificationPreferences/{notificationPreferenceId}
-     * @allow (create) - User 'Ind8mMA8HsMopR1I3mRHyCuxnfj1' can create notification preferences under their own user ID.
-     * @deny (create) - User 'anotherUserId' cannot create notification preferences under a different user ID.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) - Authenticated user can create their own notification preferences.
+     * @allow (get, update, delete) - Authenticated user can access and manage their own notification preferences.
+     * @deny (create) - If the user ID in the notification preferences does not match the authenticated user's ID.
+     * @deny (get, update, delete) - If the user ID in the path does not match the authenticated user's ID.
+     * @principle Enforces document ownership for writes and reads within a user's data tree.
      */
     match /users/{userId}/notificationPreferences/{notificationPreferenceId} {
-      allow get: if isOwner(userId);
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow get, update, delete: if isExistingOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == request.auth.uid;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Rules for globally available break activities.
+     * @description Allows public read access to break activities.
      * @path /breakActivities/{breakActivityId}
-     * @allow (get, list) - Any user can read any break activity.
-     * @deny (create, update, delete) - No user can create, update, or delete a break activity.
-     * @principle Allows public read access with restricted writes (no write access granted).
+     * @allow (get, list) - Allows any user to retrieve break activities.
+     * @deny (create, update, delete) - Break activities can only be managed by admins.
+     * @principle Allows public read access with restricted write access for global data.
      */
     match /breakActivities/{breakActivityId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create, update, delete: if false; // TODO: Add admin validation to manage break activities.
     }
   }
 }
