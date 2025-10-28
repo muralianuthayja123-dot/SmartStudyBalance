@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import type { Task } from '@/lib/types';
+import type { Task, TaskStatus } from '@/lib/types';
 
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -26,14 +26,21 @@ export function useTasks() {
     }
   }, [tasks, isLoaded]);
 
-  const addTask = useCallback((text: string) => {
-    const newTask: Task = { id: crypto.randomUUID(), text, completed: false };
+  const addTask = useCallback((text: string, deadline?: string) => {
+    const newTask: Task = {
+      id: crypto.randomUUID(),
+      text,
+      status: 'pending',
+      deadline,
+    };
     setTasks(prevTasks => [...prevTasks, newTask]);
   }, []);
 
-  const updateTask = useCallback((id: string, text: string) => {
+  const updateTask = useCallback((id: string, text: string, deadline?: string) => {
     setTasks(prevTasks =>
-      prevTasks.map(task => (task.id === id ? { ...task, text } : task))
+      prevTasks.map(task =>
+        task.id === id ? { ...task, text, deadline } : task
+      )
     );
   }, []);
 
@@ -41,13 +48,17 @@ export function useTasks() {
     setTasks(prevTasks => prevTasks.filter(task => task.id !== id));
   }, []);
 
-  const toggleTaskCompletion = useCallback((id: string) => {
+  const setTaskStatus = useCallback((id: string, status: TaskStatus) => {
     setTasks(prevTasks =>
       prevTasks.map(task =>
-        task.id === id ? { ...task, completed: !task.completed } : task
+        task.id === id ? { ...task, status } : task
       )
     );
   }, []);
+  
+  const bulkUpdateTasks = useCallback((updatedTasks: Task[]) => {
+    setTasks(updatedTasks);
+  }, []);
 
-  return { tasks, addTask, updateTask, deleteTask, toggleTaskCompletion };
+  return { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks };
 }

@@ -1,44 +1,56 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTasks } from '@/hooks/use-tasks';
 import { useTimer } from '@/hooks/use-timer';
 import { useNotifications } from '@/hooks/use-notifications';
-import type { SessionType, TimerSettings, Task } from '@/lib/types';
+import type { SessionType, TimerSettings, Task, TaskStatus } from '@/lib/types';
 import { DEFAULT_TIMER_SETTINGS } from '@/lib/constants';
 import { Header } from '@/components/header';
 import { PomodoroTimer } from '@/components/pomodoro-timer';
 import { TaskPlanner } from '@/components/task-planner';
 import { ProgressTracker } from '@/components/progress-tracker';
 import { AiBreakSuggestion } from '@/components/ai-break-suggestion';
+import { useToast } from '@/hooks/use-toast';
+import { differenceInHours, parseISO } from 'date-fns';
 
 type SessionLog = {
   date: string;
   count: number;
+  tasksCompleted: string[];
 };
 
 export default function Home() {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
   const [sessionLog, setSessionLog] = useState<SessionLog[]>([]);
-  const { tasks, addTask, updateTask, deleteTask, toggleTaskCompletion } = useTasks();
+  const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks();
   const [showAiSuggestion, setShowAiSuggestion] = useState(false);
   const { requestPermission, sendNotification } = useNotifications();
   const [isMounted, setIsMounted] = useState(false);
+  const { toast } = useToast();
 
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
     if (completedSessionType === 'pomodoro') {
       const today = new Date().toISOString().split('T')[0];
+      const completedTasksDuringSession = tasks.filter(t => t.status === 'completed' && !sessionLog.flatMap(l => l.tasksCompleted).includes(t.id)).map(t => t.text);
+      
       setSessionLog(prevLog => {
         const todayLogIndex = prevLog.findIndex(log => log.date === today);
         let newLog = [...prevLog];
+        const completedTaskIds = tasks.filter(t => t.status === 'completed').map(t => t.id);
+
         if (todayLogIndex > -1) {
-          newLog[todayLogIndex] = { ...newLog[todayLogIndex], count: newLog[todayLogIndex].count + 1 };
+          const updatedLog = { ...newLog[todayLogIndex] };
+          updatedLog.count += 1;
+          updatedLog.tasksCompleted = [...new Set([...updatedLog.tasksCompleted, ...completedTaskIds])];
+          newLog[todayLogIndex] = updatedLog;
         } else {
-          newLog.push({ date: today, count: 1 });
+          newLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
         }
         return newLog;
       });
-      sendNotification('Work session over!', 'Time for a well-deserved break.');
+
+      sendNotification('Work session over!', `You completed: ${completedTasksDuringSession.join(', ') || 'a pomodoro session'}. Time for a break.`);
       setShowAiSuggestion(true);
     } else {
        sendNotification('Break is over!', "Let's get back to it.");
@@ -54,7 +66,7 @@ export default function Home() {
       nextSession = 'pomodoro';
     }
     setSessionType(nextSession);
-  }, [sendNotification, settings.longBreakInterval, sessionLog, setSessionLog]);
+  }, [sendNotification, settings.longBreakInterval, sessionLog, setSessionLog, tasks]);
 
   const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
     settings,
@@ -86,11 +98,31 @@ export default function Home() {
     }
   }, [sessionLog, isMounted]);
 
+  useEffect(() => {
+    const checkDeadlines = () => {
+      tasks.forEach(task => {
+        if (task.deadline && task.status === 'pending') {
+          const hoursLeft = differenceInHours(parseISO(task.deadline), new Date());
+          if (hoursLeft > 0 && hoursLeft <= 24) {
+            toast({
+              title: 'Deadline Approaching!',
+              description: `Task "${task.text}" is due in less than 24 hours.`,
+            });
+          }
+        }
+      });
+    };
+
+    const intervalId = setInterval(checkDeadlines, 1000 * 60 * 60); // Check every hour
+    return () => clearInterval(intervalId);
+  }, [tasks, toast]);
+
+
   if (!isMounted) {
     return null; // or a loading skeleton
   }
 
-  const completedTasksText = tasks.filter(t => t.completed).map(t => t.text).join(', ') || 'No tasks completed yet.';
+  const completedTasksText = tasks.filter(t => t.status === 'completed').map(t => t.text).join(', ') || 'No tasks completed yet.';
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -107,7 +139,7 @@ export default function Home() {
               onSessionTypeChange={setSessionType}
               settings={settings}
             />
-            <ProgressTracker sessionLog={sessionLog} />
+            <ProgressTracker sessionLog={sessionLog} tasks={tasks} />
           </div>
           <div className="grid auto-rows-max items-start gap-4">
             <TaskPlanner
@@ -115,7 +147,8 @@ export default function Home() {
               onAddTask={addTask}
               onUpdateTask={updateTask}
               onDeleteTask={deleteTask}
-              onToggleTask={toggleTaskCompletion}
+              onSetTaskStatus={setTaskStatus}
+              onBulkUpdateTasks={bulkUpdateTasks}
             />
           </div>
         </div>

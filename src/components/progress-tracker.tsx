@@ -1,23 +1,50 @@
 'use client';
 
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, TooltipProps } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { useMemo } from 'react';
 import { subDays, format } from 'date-fns';
+import { Task } from '@/lib/types';
 
 type SessionLog = {
   date: string;
   count: number;
+  tasksCompleted: string[];
 };
 
 type ProgressTrackerProps = {
   sessionLog: SessionLog[];
+  tasks: Task[];
 };
 
 const DAILY_GOAL = 8;
 
-export function ProgressTracker({ sessionLog }: ProgressTrackerProps) {
+const CustomTooltip = ({ active, payload, label, tasks }: TooltipProps<number, string> & { tasks: Task[] }) => {
+  if (active && payload && payload.length) {
+    const logData = payload[0].payload;
+    const completedTasks = tasks.filter(task => logData.tasksCompleted?.includes(task.id));
+
+    return (
+      <div className="rounded-lg border bg-background p-2 shadow-sm">
+        <p className="label font-bold">{`${label} : ${logData.pomodoros} pomodoros`}</p>
+        {completedTasks.length > 0 && (
+          <div className="mt-2">
+            <p className="text-sm font-medium">Tasks completed:</p>
+            <ul className="list-disc pl-4 text-sm text-muted-foreground">
+              {completedTasks.map(task => (
+                <li key={task.id}>{task.text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  }
+  return null;
+};
+
+export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
   const today = new Date().toISOString().split('T')[0];
   const pomodorosToday = sessionLog.find(log => log.date === today)?.count || 0;
   const progressPercentage = Math.min((pomodorosToday / DAILY_GOAL) * 100, 100);
@@ -31,6 +58,7 @@ export function ProgressTracker({ sessionLog }: ProgressTrackerProps) {
       data.push({
         name: format(date, 'EEE'),
         pomodoros: log?.count || 0,
+        tasksCompleted: log?.tasksCompleted || [],
       });
     }
     return data;
@@ -61,11 +89,7 @@ export function ProgressTracker({ sessionLog }: ProgressTrackerProps) {
                 <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip
                   cursor={{ fill: 'hsl(var(--muted))' }}
-                  contentStyle={{
-                    backgroundColor: 'hsl(var(--background))',
-                    borderColor: 'hsl(var(--border))',
-                    borderRadius: 'var(--radius)',
-                  }}
+                  content={<CustomTooltip tasks={tasks} />}
                 />
                 <Bar dataKey="pomodoros" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>

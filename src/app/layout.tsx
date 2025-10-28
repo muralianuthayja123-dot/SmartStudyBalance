@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'StudyWise',
+  title: 'SmartStudyBalance',
   description: 'Efficiently manage study sessions with the Pomodoro technique.',
 };
 

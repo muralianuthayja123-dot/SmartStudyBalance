@@ -1,7 +1,10 @@
+export type TaskStatus = 'pending' | 'completed' | 'skipped';
+
 export type Task = {
   id: string;
   text: string;
-  completed: boolean;
+  status: TaskStatus;
+  deadline?: string;
 };
 
 export type SessionType = 'pomodoro' | 'shortBreak' | 'longBreak';
