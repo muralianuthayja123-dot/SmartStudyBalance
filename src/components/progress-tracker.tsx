@@ -46,14 +46,17 @@ const CustomTooltip = ({ active, payload, label, tasks }: TooltipProps<number, s
 
 export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
   const { tasksCompletedToday, progressPercentage } = useMemo(() => {
-    const completedToday = tasks.filter(
-      task =>
-        task.status === 'completed' &&
-        task.completedAt &&
-        isToday(task.completedAt.toDate())
-    ).length;
+    const completedToday = tasks.filter(task => {
+      if (task.status !== 'completed' || !task.completedAt) {
+        return false;
+      }
+      // Firestore Timestamps need to be converted to JS Dates
+      // The object from Firestore might already be a Date or need conversion.
+      const completionDate = (task.completedAt as any).toDate ? (task.completedAt as any).toDate() : new Date((task.completedAt as any).seconds * 1000);
+      return isToday(completionDate);
+    }).length;
 
-    const percentage = Math.min((completedToday / DAILY_GOAL) * 100, 100);
+    const percentage = DAILY_GOAL > 0 ? Math.min((completedToday / DAILY_GOAL) * 100, 100) : 0;
     return { tasksCompletedToday: completedToday, progressPercentage: percentage };
   }, [tasks]);
 
