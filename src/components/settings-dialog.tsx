@@ -17,7 +17,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import type { TimerSettings } from '@/lib/types';
-import { useNotifications } from '@/hooks/use-notifications';
 import { useState } from 'react';
 import { Label } from './ui/label';
 
@@ -36,7 +35,6 @@ type SettingsDialogProps = {
 
 export function SettingsDialog({ children, settings, onSettingsChange }: SettingsDialogProps) {
   const [open, setOpen] = useState(false);
-  const { permission, requestPermission } = useNotifications();
   const form = useForm<TimerSettings>({
     resolver: zodResolver(settingsSchema),
     defaultValues: settings,
@@ -111,23 +109,7 @@ export function SettingsDialog({ children, settings, onSettingsChange }: Setting
                   )}
                 />
             </div>
-            <div className="flex items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                    <Label>Desktop Notifications</Label>
-                    <p className="text-sm text-muted-foreground">
-                        Receive an alert when a session ends.
-                    </p>
-                </div>
-                <Switch
-                    checked={permission === 'granted'}
-                    onCheckedChange={ (checked) => {
-                        if (checked) requestPermission();
-                    }}
-                    disabled={permission === 'granted'}
-                    aria-label="Toggle desktop notifications"
-                />
-            </div>
-
+            
             <DialogFooter>
               <Button type="submit">Save changes</Button>
             </DialogFooter>

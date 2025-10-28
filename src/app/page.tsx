@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTasks } from '@/hooks/use-tasks';
 import { useTimer } from '@/hooks/use-timer';
-import { useNotifications } from '@/hooks/use-notifications';
 import type { SessionType, TimerSettings, Task, TaskStatus } from '@/lib/types';
 import { DEFAULT_TIMER_SETTINGS } from '@/lib/constants';
 import { Header } from '@/components/header';
@@ -15,6 +14,7 @@ import { AiTaskSuggestion } from '@/components/ai-task-suggestion';
 import { useToast } from '@/hooks/use-toast';
 import { differenceInHours, parseISO } from 'date-fns';
 import { useFirebase } from '@/firebase';
+import { useNotifications } from '@/hooks/use-notifications';
 
 type SessionLog = {
   date: string;
@@ -29,9 +29,10 @@ export default function Home() {
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
   const [showAiSuggestion, setShowAiSuggestion] = useState(false);
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
-  const { requestPermission, sendNotification } = useNotifications();
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
+  const { sendNotification } = useNotifications();
+
 
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
     if (completedSessionType === 'pomodoro') {
@@ -71,7 +72,7 @@ export default function Home() {
       nextSession = 'pomodoro';
     }
     setSessionType(nextSession);
-  }, [sendNotification, settings.longBreakInterval, sessionLog, setSessionLog, tasks]);
+  }, [settings.longBreakInterval, sessionLog, setSessionLog, tasks, sendNotification]);
 
   const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
     settings,
@@ -88,8 +89,7 @@ export default function Home() {
     if (storedSessionLog) {
       setSessionLog(JSON.parse(storedSessionLog));
     }
-    requestPermission();
-  }, [requestPermission]);
+  }, []);
 
   useEffect(() => {
     if(isMounted) {
@@ -135,6 +135,12 @@ export default function Home() {
     console.log("Starting suggested task:", suggestedTask);
     startTimer();
   };
+  
+  const handleTasksPrioritized = (prioritizedTasks: Task[]) => {
+    // This function will be called by the AI suggestion component
+    // with the newly sorted and prioritized list of tasks.
+    bulkUpdateTasks(prioritizedTasks);
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -160,7 +166,6 @@ export default function Home() {
               onUpdateTask={updateTask}
               onDeleteTask={deleteTask}
               onSetTaskStatus={setTaskStatus}
-              onBulkUpdateTasks={bulkUpdateTasks}
             />
           </div>
         </div>
@@ -176,6 +181,7 @@ export default function Home() {
         onOpenChange={setShowAiTaskSuggestion}
         tasks={tasks}
         onStartTask={startSuggestedTask}
+        onTasksPrioritized={handleTasksPrioritized}
       />
     </div>
   );

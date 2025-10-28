@@ -19,7 +19,6 @@ type TaskPlannerProps = {
   onUpdateTask: (id: string, text: string, deadline: string) => void;
   onDeleteTask: (id: string) => void;
   onSetTaskStatus: (id: string, status: TaskStatus) => void;
-  onBulkUpdateTasks: (tasks: Task[]) => void;
 };
 
 export function TaskPlanner({
@@ -28,12 +27,11 @@ export function TaskPlanner({
   onUpdateTask,
   onDeleteTask,
   onSetTaskStatus,
-  onBulkUpdateTasks
 }: TaskPlannerProps) {
   const [newTaskText, setNewTaskText] = useState('');
   const [newTaskDeadline, setNewTaskDeadline] = useState<Date | undefined>();
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
-  const [editingText, setEditingText] = useState('');
+  const [editingText, setEditingText] useState('');
   const [editingDeadline, setEditingDeadline] = useState<Date | undefined>();
   const [filter, setFilter] = useState<TaskStatus | 'all'>('all');
   const editInputRef = useRef<HTMLInputElement>(null);
@@ -102,12 +100,15 @@ export function TaskPlanner({
       if (aDeadline !== bDeadline) return aDeadline - bDeadline;
 
       // Then by priority
-      if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
+      if (a.priority && b.priority && priorityOrder[a.priority] !== priorityOrder[b.priority]) {
         return priorityOrder[a.priority] - priorityOrder[b.priority];
       }
       
       // Finally by creation time
-      return a.createdAt.toMillis() - b.createdAt.toMillis();
+      if(a.createdAt && b.createdAt) {
+        return a.createdAt.toMillis() - b.createdAt.toMillis();
+      }
+      return 0;
     });
     if (filter === 'all') {
       return sortedTasks;
@@ -170,12 +171,12 @@ export function TaskPlanner({
                       <span>{format(parseISO(task.deadline), 'MMM dd, yyyy')}</span>
                     </div>
                   )}
-                  <span className={cn(
+                  {task.priority && <span className={cn(
                     'font-semibold',
                     task.priority === 'High' && 'text-red-500',
                     task.priority === 'Medium' && 'text-yellow-500',
                     task.priority === 'Low' && 'text-green-500'
-                  )}>{task.priority}</span>
+                  )}>{task.priority}</span>}
                 </div>
               </div>
               <div className="ml-auto flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">

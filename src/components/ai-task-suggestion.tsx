@@ -15,11 +15,12 @@ type AiTaskSuggestionProps = {
   onOpenChange: (open: boolean) => void;
   tasks: Task[];
   onStartTask: (task: Task) => void;
+  onTasksPrioritized: (tasks: Task[]) => void;
 };
 
 const suggestionImage = PlaceHolderImages.find(img => img.id === 'break-suggestion'); // Re-using for now
 
-export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask }: AiTaskSuggestionProps) {
+export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask, onTasksPrioritized }: AiTaskSuggestionProps) {
   const [suggestedTask, setSuggestedTask] = useState<Task | null>(null);
   const [reason, setReason] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -46,6 +47,12 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask }: AiT
             tasks: pendingTasks,
             timeOfDay,
           });
+
+          // The AI flow returns the full list of tasks with updated priorities.
+          // We need to pass this back up to the parent to update the global state.
+          if (result.prioritizedTasks) {
+            onTasksPrioritized(result.prioritizedTasks);
+          }
           
           const nextTask = tasks.find(t => t.id === result.nextTaskSuggestion.task.id);
 
@@ -65,7 +72,7 @@ export function AiTaskSuggestion({ open, onOpenChange, tasks, onStartTask }: AiT
       };
       fetchSuggestion();
     }
-  }, [open, tasks]);
+  }, [open, tasks, onTasksPrioritized]);
 
   const handleStart = () => {
     if (suggestedTask) {
