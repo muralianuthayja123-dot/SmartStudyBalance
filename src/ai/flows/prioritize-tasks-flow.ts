@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview An AI agent that prioritizes tasks and suggests the next one.
+ * @fileOverview An AI agent that prioritizes tasks and suggests a schedule.
  *
  * - prioritizeTasks - A function that handles the task prioritization process.
  * - PrioritizeTasksInput - The input type for the prioritizeTasks function.
@@ -16,8 +16,6 @@ const TaskSchema = z.object({
   text: z.string(),
   status: z.string(),
   deadline: z.string(),
-  // Priority is now determined by the AI, so we make it optional here
-  // and set it in the output.
   priority: z.enum(['High', 'Medium', 'Low']).optional(),
 });
 
@@ -34,10 +32,11 @@ const PrioritizedTaskSchema = TaskSchema.extend({
 
 
 const PrioritizeTasksOutputSchema = z.object({
-  prioritizedTasks: z.array(PrioritizedTaskSchema).describe("The list of tasks, sorted by priority."),
+  prioritizedTasks: z.array(PrioritizedTaskSchema).describe("The list of tasks, sorted by priority to create a schedule."),
+  scheduleReason: z.string().describe("A brief, encouraging overview of the generated schedule."),
   nextTaskSuggestion: z.object({
     task: PrioritizedTaskSchema.describe("The single most important task the user should focus on next."),
-    reason: z.string().describe("A brief, encouraging reason why this task was chosen."),
+    reason: z.string().describe("A brief, encouraging reason why this task was chosen to be first."),
   }),
 });
 export type PrioritizeTasksOutput = z.infer<typeof PrioritizeTasksOutputSchema>;
@@ -51,22 +50,23 @@ const prompt = ai.definePrompt({
   name: 'prioritizeTasksPrompt',
   input: { schema: PrioritizeTasksInputSchema },
   output: { schema: PrioritizeTasksOutputSchema },
-  prompt: `You are an expert productivity assistant. Your goal is to help a student prioritize their tasks and suggest the most important one to work on next.
+  prompt: `You are an expert productivity assistant. Your goal is to help a student create a smart task schedule.
 
-  Analyze the following list of tasks. Consider their deadlines and the current time of day ({{{timeOfDay}}}).
+  Analyze the following list of pending tasks. Consider their deadlines and the current time of day ({{{timeOfDay}}}).
   Infer the importance and effort of each task from its description.
   
   Assign a priority of 'High', 'Medium', or 'Low' to each task.
 
   Tasks:
   {{#each tasks}}
-  - {{text}} (Deadline: {{deadline}}, Status: {{status}})
+  - {{text}} (Deadline: {{deadline}})
   {{/each}}
   
   Based on this information:
-  1.  Return the full list of tasks with your assigned priority level, sorted in the order the user should approach them. The most urgent and important tasks should come first. Only include tasks with a 'pending' status in the final sorted list that you recommend.
-  2.  Identify the single most critical task for the user to start right now.
-  3.  Provide a short, motivating reason for why that specific task is the top priority.
+  1.  Create a schedule by returning the full list of tasks with your assigned priority level, sorted in the order the user should approach them. The most urgent and important tasks should come first.
+  2.  Provide a brief, encouraging overview of the generated schedule.
+  3.  Identify the single most critical task for the user to start right now.
+  4.  Provide a short, motivating reason for why that specific task is the top priority to start the schedule.
   `,
 });
 
@@ -78,12 +78,8 @@ const prioritizeTasksFlow = ai.defineFlow(
     outputSchema: PrioritizeTasksOutputSchema,
   },
   async (input) => {
-    // Filter for pending tasks before sending to the AI
     const pendingTasks = input.tasks.filter(t => t.status === 'pending');
     if (pendingTasks.length === 0) {
-      // Handle the case with no pending tasks gracefully.
-      // This part of the logic will likely not be hit if called correctly from the frontend,
-      // but it's good practice for the flow to be robust.
       throw new Error("No pending tasks to prioritize.");
     }
     
