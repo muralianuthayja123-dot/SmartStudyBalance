@@ -143,70 +143,73 @@ export function TaskPlanner({
           <div className="space-y-1">
             {pendingTasks.length > 0 ? (
                 pendingTasks.map((task) => (
-                <DropdownMenu key={task.id}>
-                  <DropdownMenuTrigger asChild>
-                    <div 
-                      className="group flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-muted/50 cursor-pointer"
-                      onClick={() => onStartTask(task)}
-                    >
-                    <div className='flex-1'>
-                    {editingTaskId === task.id ? (
-                        <Input
-                            ref={editInputRef}
-                            value={editingText}
-                            onChange={(e) => setEditingText(e.target.value)}
-                            onBlur={() => handleSaveEdit(task.id)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') handleSaveEdit(task.id);
-                              if (e.key === 'Escape') setEditingTaskId(null);
-                            }}
-                            className="h-8 flex-1"
-                            onClick={(e) => e.stopPropagation()} // Prevent starting task when editing
-                        />
-                    ) : (
-                        <span className='text-sm font-medium'>
-                          {task.text}
-                        </span>
-                    )}
-                    <div className='flex items-center gap-2 text-xs text-muted-foreground mt-1'>
-                        {task.deadline && (
-                            <div className='flex items-center gap-1'>
-                            <CalendarIcon className='h-3 w-3' />
-                            <span>{format(parseISO(task.deadline), 'MMM dd, yyyy')}</span>
-                            </div>
-                        )}
-                        {task.priority && <span className={cn(
-                            'font-semibold',
-                            task.priority === 'High' && 'text-red-500',
-                            task.priority === 'Medium' && 'text-yellow-500',
-                            task.priority === 'Low' && 'text-green-500'
-                        )}>{task.priority}</span>}
-                        </div>
-                    </div>
-                      <Play className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent onClick={(e) => e.stopPropagation()}>
-                      <DropdownMenuItem onSelect={() => onStartTask(task)}>
-                        <Play className="mr-2 h-4 w-4" />
-                        <span>Start Task</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => onSetTaskStatus(task.id, 'skipped')}>
-                        <SkipForward className="mr-2 h-4 w-4" />
-                        <span>Skip Task</span>
-                      </DropdownMenuItem>
-                      {!isCompact && <>
-                        <DropdownMenuItem onSelect={() => handleEdit(task)}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          <span>Edit Task</span>
+                <div 
+                  key={task.id}
+                  className="group flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-muted/50 cursor-pointer"
+                  onClick={() => onStartTask(task)}
+                >
+                  <div className='flex-1'>
+                  {editingTaskId === task.id ? (
+                      <Input
+                          ref={editInputRef}
+                          value={editingText}
+                          onChange={(e) => setEditingText(e.target.value)}
+                          onBlur={() => handleSaveEdit(task.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSaveEdit(task.id);
+                            if (e.key === 'Escape') setEditingTaskId(null);
+                          }}
+                          className="h-8 flex-1"
+                          onClick={(e) => e.stopPropagation()} // Prevent starting task when editing
+                      />
+                  ) : (
+                      <span className='text-sm font-medium'>
+                        {task.text}
+                      </span>
+                  )}
+                  <div className='flex items-center gap-2 text-xs text-muted-foreground mt-1'>
+                      {task.deadline && (
+                          <div className='flex items-center gap-1'>
+                          <CalendarIcon className='h-3 w-3' />
+                          <span>{format(parseISO(task.deadline), 'MMM dd, yyyy')}</span>
+                          </div>
+                      )}
+                      {task.priority && <span className={cn(
+                          'font-semibold',
+                          task.priority === 'High' && 'text-red-500',
+                          task.priority === 'Medium' && 'text-yellow-500',
+                          task.priority === 'Low' && 'text-green-500'
+                      )}>{task.priority}</span>}
+                      </div>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                       <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
+                          <MoreVertical className="h-4 w-4" />
+                       </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenuItem onSelect={() => onStartTask(task)}>
+                          <Play className="mr-2 h-4 w-4" />
+                          <span>Start Task</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => onDeleteTask(task.id)} className="text-destructive">
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          <span>Delete Task</span>
+                        <DropdownMenuItem onSelect={() => onSetTaskStatus(task.id, 'skipped')}>
+                          <SkipForward className="mr-2 h-4 w-4" />
+                          <span>Skip Task</span>
                         </DropdownMenuItem>
-                      </>}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                        {!isCompact && <>
+                          <DropdownMenuItem onSelect={() => handleEdit(task)}>
+                            <Edit className="mr-2 h-4 w-4" />
+                            <span>Edit Task</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onDeleteTask(task.id)} className="text-destructive">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            <span>Delete Task</span>
+                          </DropdownMenuItem>
+                        </>}
+                      </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
             ))
             ) : (
                 <div className="text-center text-sm text-muted-foreground py-10">
