@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -555,6 +556,20 @@ const SidebarMenuButton = React.forwardRef<
   ) => {
     const Comp = asChild ? Slot : "button"
     const { isMobile, state } = useSidebar()
+    
+    let tooltipContentProps: React.ComponentProps<typeof TooltipContent> = {
+      side: "right",
+      align: "center",
+      // Only show the tooltip when the sidebar is collapsed and not on mobile.
+      className: cn(isMobile || state === "expanded" ? "hidden" : "block"),
+    }
+    
+    if (tooltip && typeof tooltip === 'object') {
+        tooltipContentProps = {...tooltipContentProps, ...tooltip}
+    } else if (tooltip) {
+        tooltipContentProps.children = tooltip;
+    }
+
 
     const button = (
       <Comp
@@ -570,22 +585,11 @@ const SidebarMenuButton = React.forwardRef<
     if (!tooltip) {
       return button
     }
-
-    if (typeof tooltip === "string") {
-      tooltip = {
-        children: tooltip,
-      }
-    }
-
+    
     return (
       <Tooltip>
         <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent
-          side="right"
-          align="center"
-          hidden={state !== "collapsed" || isMobile}
-          {...tooltip}
-        />
+        <TooltipContent {...tooltipContentProps} />
       </Tooltip>
     )
   }
