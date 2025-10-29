@@ -145,8 +145,7 @@ export function TaskPlanner({
                 pendingTasks.map((task) => (
                 <div 
                   key={task.id}
-                  className="group flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-muted/50 cursor-pointer"
-                  onClick={() => onStartTask(task)}
+                  className="group flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-muted/50"
                 >
                   <div className='flex-1'>
                   {editingTaskId === task.id ? (
@@ -183,12 +182,12 @@ export function TaskPlanner({
                       </div>
                   </div>
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenuTrigger asChild>
                        <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
                           <MoreVertical className="h-4 w-4" />
                        </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenuContent>
                         <DropdownMenuItem onSelect={() => onStartTask(task)}>
                           <Play className="mr-2 h-4 w-4" />
                           <span>Start Task</span>
