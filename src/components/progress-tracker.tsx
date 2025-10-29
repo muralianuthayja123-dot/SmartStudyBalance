@@ -59,6 +59,21 @@ export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
     return { progressPercentage: percentage, completedTodayCount: completedToday };
   }, [tasks]);
 
+  const weeklyData = useMemo(() => {
+    const data = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = subDays(new Date(), i);
+      const dateString = date.toDateString();
+      const log = sessionLog.find(l => l.date === dateString);
+      data.push({
+        name: format(date, 'EEE'),
+        pomodoros: log ? log.count : 0,
+        tasksCompleted: log ? log.tasksCompleted : [],
+      });
+    }
+    return data;
+  }, [sessionLog]);
+
   return (
     <div className="space-y-8">
        <Card>
