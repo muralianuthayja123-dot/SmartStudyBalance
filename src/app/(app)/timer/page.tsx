@@ -43,6 +43,7 @@ export default function TimerPage() {
         localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
         
         setActiveTaskId(null);
+        localStorage.removeItem('activeTaskId');
       }
       setShowAiSuggestion(true);
     }
@@ -75,7 +76,13 @@ export default function TimerPage() {
     if (lastActiveTask) {
       setActiveTaskId(lastActiveTask);
     }
-  }, []);
+    
+    const shouldStart = localStorage.getItem('startTimer');
+    if (shouldStart === 'true') {
+      startTimer();
+      localStorage.removeItem('startTimer');
+    }
+  }, [startTimer]);
 
   useEffect(() => {
     if (isMounted) {

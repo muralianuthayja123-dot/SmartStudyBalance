@@ -19,6 +19,7 @@ export default function TasksPage() {
   
   const handleStartTask = (task: Task) => {
     localStorage.setItem('activeTaskId', task.id);
+    localStorage.setItem('startTimer', 'true');
     router.push('/timer');
   };
 
