@@ -20,7 +20,6 @@ import { useFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export default function AppLayout({
@@ -154,13 +153,17 @@ export default function AppLayout({
               <BookCheck className="h-6 w-6 text-primary" />
             </div>
             <div className="ml-auto">
-               <Badge variant="outline" className="flex items-center gap-2">
-                 <Avatar className="h-6 w-6">
-                    {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName ?? ''} />}
-                    <AvatarFallback>{user.displayName?.charAt(0).toUpperCase() ?? user.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <span className="font-medium">{user.displayName}</span>
-               </Badge>
+               <Popover>
+                  <PopoverTrigger asChild>
+                     <Avatar className="h-8 w-8 cursor-pointer">
+                        {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName ?? ''} />}
+                        <AvatarFallback>{user.displayName?.charAt(0).toUpperCase() ?? user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-2">
+                    <div className="text-sm font-medium">{user.displayName}</div>
+                  </PopoverContent>
+                </Popover>
             </div>
           </header>
           <main className="p-4 md:p-8">

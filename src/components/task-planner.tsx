@@ -244,6 +244,7 @@ export function TaskPlanner({
                           mode="single"
                           selected={newTaskDeadline}
                           onSelect={setNewTaskDeadline}
+                          disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
                           initialFocus
                       />
                   </PopoverContent>
