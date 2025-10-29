@@ -11,11 +11,21 @@ export default function SettingsPage() {
 
   useEffect(() => {
     setIsMounted(true);
-    const storedSettings = localStorage.getItem('timerSettings');
-    if (storedSettings) {
-      setSettings(JSON.parse(storedSettings));
-    }
   }, []);
+
+  useEffect(() => {
+    if (isMounted) {
+      const storedSettings = localStorage.getItem('timerSettings');
+      if (storedSettings) {
+        // Only update state if the stored settings are different
+        // from the current state to avoid unnecessary renders.
+        const parsedSettings = JSON.parse(storedSettings);
+        if (JSON.stringify(parsedSettings) !== JSON.stringify(settings)) {
+          setSettings(parsedSettings);
+        }
+      }
+    }
+  }, [isMounted, settings]);
 
   useEffect(() => {
     if (isMounted) {

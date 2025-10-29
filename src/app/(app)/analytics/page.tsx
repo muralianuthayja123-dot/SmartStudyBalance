@@ -19,12 +19,16 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     setIsMounted(true);
-    const storedSessionLog = localStorage.getItem('sessionLog');
-    if (storedSessionLog) {
-      setSessionLog(JSON.parse(storedSessionLog));
-    }
   }, []);
-  
+
+  useEffect(() => {
+    if (isMounted) {
+      const storedSessionLog = localStorage.getItem('sessionLog');
+      if (storedSessionLog) {
+        setSessionLog(JSON.parse(storedSessionLog));
+      }
+    }
+  }, [isMounted]);
 
   if (!isMounted || isUserLoading) {
     return <div>Loading...</div>; // Or a skeleton loader
