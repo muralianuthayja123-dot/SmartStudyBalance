@@ -33,13 +33,12 @@ import { useToast } from '@/hooks/use-toast';
 import { BookCheck } from 'lucide-react';
 
 const loginSchema = z.object({
-  email: z.string().email({ message: 'Invalid email address.' }),
+  email: z.string().min(1, { message: 'Username is required.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
 const signupSchema = z.object({
   name: z.string().min(1, { message: 'Name is required.' }),
-  email: z.string().email({ message: 'Invalid email address.' }),
   password: z
     .string()
     .min(6, { message: 'Password must be at least 6 characters.' }),
@@ -52,7 +51,6 @@ export default function LoginPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Only redirect if auth is fully loaded and user is determined
     if (!isUserLoading && user) {
       router.replace('/dashboard');
     }
@@ -65,14 +63,15 @@ export default function LoginPage() {
 
   const signupForm = useForm<z.infer<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { name: '', email: '', password: '' },
+    defaultValues: { name: '', password: '' },
   });
 
   const onLogin = async (values: z.infer<typeof loginSchema>) => {
     if (!auth) return;
     setIsLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      const email = `${values.email.toLowerCase().trim()}@studywise.app`;
+      await signInWithEmailAndPassword(auth, email, values.password);
       router.push('/dashboard');
     } catch (error: any) {
       toast({
@@ -80,7 +79,7 @@ export default function LoginPage() {
         title: 'Login Failed',
         description:
           error.code === 'auth/invalid-credential'
-            ? 'Invalid email or password.'
+            ? 'Invalid username or password.'
             : 'An unexpected error occurred.',
       });
     } finally {
@@ -92,15 +91,17 @@ export default function LoginPage() {
     if (!auth) return;
     setIsLoading(true);
     try {
+      // Create a dummy email from the username
+      const email = `${values.name.toLowerCase().trim()}@studywise.app`;
+
       const userCredential = await createUserWithEmailAndPassword(
         auth,
-        values.email,
+        email,
         values.password
       );
       await updateProfile(userCredential.user, {
         displayName: values.name,
       });
-      // reload the page to make sure the user object is updated
       router.push('/dashboard');
       router.refresh();
     } catch (error: any) {
@@ -109,27 +110,29 @@ export default function LoginPage() {
         title: 'Sign-up Failed',
         description:
           error.code === 'auth/email-already-in-use'
-            ? 'This email is already in use.'
+            ? 'This username is already taken. Please choose another one.'
             : 'An unexpected error occurred.',
       });
     } finally {
       setIsLoading(false);
     }
   };
-
+  
+  // While checking auth state, render a loading screen.
+  // Also, if the user object exists, it means we are about to redirect, so show loading.
   if (isUserLoading || user) {
-    // Render a loading state or nothing while checking auth and redirecting
     return (
-       <div className="flex h-screen w-full flex-col items-center justify-center bg-primary/10">
+      <div className="flex h-screen w-full flex-col items-center justify-center bg-primary/10">
         <div className="flex items-center gap-4 animate-pulse">
-            <BookCheck className="h-12 w-12 text-primary" />
-            <h1 className="font-headline text-5xl font-semibold text-primary">
-              SmartStudyBalance
-            </h1>
+          <BookCheck className="h-12 w-12 text-primary" />
+          <h1 className="font-headline text-5xl font-semibold text-primary">
+            SmartStudyBalance
+          </h1>
         </div>
       </div>
     );
   }
+
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
@@ -149,7 +152,7 @@ export default function LoginPage() {
             <CardHeader>
               <CardTitle>Welcome Back</CardTitle>
               <CardDescription>
-                Enter your credentials to access your study dashboard.
+                Enter your username and password to access your study dashboard.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -163,10 +166,10 @@ export default function LoginPage() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel>Username</FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="you@example.com"
+                            placeholder="Your Username"
                             {...field}
                             disabled={isLoading}
                           />
@@ -206,7 +209,7 @@ export default function LoginPage() {
             <CardHeader>
               <CardTitle>Create an Account</CardTitle>
               <CardDescription>
-                Sign up to start managing your study sessions efficiently.
+                Choose a username to start managing your study sessions.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -220,27 +223,10 @@ export default function LoginPage() {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Name</FormLabel>
+                        <FormLabel>Username</FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="Your Name"
-                            {...field}
-                            disabled={isLoading}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={signupForm.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="you@example.com"
+                            placeholder="Choose a username"
                             {...field}
                             disabled={isLoading}
                           />
