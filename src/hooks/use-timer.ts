@@ -37,7 +37,7 @@ export function useTimer({ settings, onSessionEnd }: UseTimerProps) {
       }
     };
   }, [isRunning, onSessionEnd, sessionType]);
-  
+
   const resetTimer = useCallback((newSessionType?: SessionType) => {
       const type = newSessionType || sessionType;
       setIsRunning(false);
