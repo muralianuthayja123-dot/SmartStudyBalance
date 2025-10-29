@@ -10,11 +10,11 @@ type UseTimerProps = {
 
 export function useTimer({ settings, onSessionEnd }: UseTimerProps) {
   const [sessionType, setSessionType] = useState<SessionType>('pomodoro');
-  const [time, setTime] = useState(settings.pomodoro * 60);
+  const [time, setTime] = useState(settings[sessionType] * 60);
   const [isRunning, setIsRunning] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // onSessionEnd is wrapped in useCallback in the parent, so this is stable
+  // Effect to handle the countdown timer
   useEffect(() => {
     if (isRunning) {
       intervalRef.current = setInterval(() => {
@@ -28,38 +28,42 @@ export function useTimer({ settings, onSessionEnd }: UseTimerProps) {
           return prevTime - 1;
         });
       }, 1000);
-    } else if (!isRunning && intervalRef.current) {
-        clearInterval(intervalRef.current);
+    } else if (intervalRef.current) {
+      clearInterval(intervalRef.current);
     }
+
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }
     };
   }, [isRunning, onSessionEnd, sessionType]);
-
-  const resetTimer = useCallback((newSessionType?: SessionType) => {
-      const type = newSessionType || sessionType;
-      setIsRunning(false);
-      setTime(settings[type] * 60);
-  }, [sessionType, settings]);
-
+  
+  // Effect to update the timer's duration when settings change, but only if not running
   useEffect(() => {
-    // This effect now correctly depends on `settings` and `sessionType`.
-    // The `resetTimer` function is stable due to its own useCallback.
     if (!isRunning) {
       setTime(settings[sessionType] * 60);
     }
   }, [settings, sessionType, isRunning]);
+
+
+  const resetTimer = useCallback((newSessionType?: SessionType) => {
+    const type = newSessionType || sessionType;
+    setIsRunning(false);
+    setTime(settings[type] * 60);
+    if(newSessionType) {
+      setSessionType(newSessionType);
+    }
+  }, [settings, sessionType]);
   
   const handleSessionTypeChange = useCallback((newSessionType: SessionType) => {
     setSessionType(newSessionType);
+    // When the user manually switches tabs, we reset the timer with the new duration.
     resetTimer(newSessionType);
   }, [resetTimer]);
 
-
   const startTimer = () => {
-    if(time > 0) {
+    if (time > 0) {
       setIsRunning(true);
     }
   };
