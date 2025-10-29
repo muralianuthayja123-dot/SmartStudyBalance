@@ -170,7 +170,7 @@ export function TaskPlanner({
                     )}>{task.priority}</span>}
                     </div>
                 </div>
-                <div className={cn("ml-auto flex items-center gap-1 transition-opacity", isCompact ? 'opacity-0 group-hover:opacity-100' : 'opacity-100')}>
+                <div className={cn("ml-auto flex items-center gap-1 transition-opacity", isCompact ? 'opacity-100' : 'opacity-100')}>
                     {editingTaskId === task.id ? (
                     <div className="flex items-center gap-1">
                         <Popover>
