@@ -12,18 +12,16 @@ import { CheckCircle2, AlertTriangle, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { isBefore, parseISO } from 'date-fns';
+import { OverdueTasksDialog } from '@/components/overdue-tasks-dialog';
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isUserLoading } = useFirebase();
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
+  const [showOverdueDialog, setShowOverdueDialog] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
   const { overdueTasks, upcomingTasks, completedTasksToday } = useMemo(() => {
     const now = new Date();
     const pending = tasks.filter(t => t.status === 'pending');
@@ -34,6 +32,14 @@ export default function DashboardPage() {
       completedTasksToday: tasks.filter(t => t.status === 'completed' && t.completedAt && new Date(t.completedAt.toDate()).toDateString() === new Date().toDateString()),
     }
   }, [tasks]);
+
+  useEffect(() => {
+    setIsMounted(true);
+    if (overdueTasks.length > 0) {
+      setShowOverdueDialog(true);
+    }
+  }, [overdueTasks.length]);
+
 
   if (!isMounted || isUserLoading) {
     return null; // or a loading skeleton
@@ -58,39 +64,20 @@ export default function DashboardPage() {
                 Here's what your schedule looks like. Ready to get started?
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex items-center gap-4">
                  <Button onClick={() => setShowAiTaskSuggestion(true)}>
                     <Lightbulb className="mr-2 h-4 w-4" />
                     Generate a New Schedule
                 </Button>
+                 {overdueTasks.length > 0 && (
+                  <Button variant="destructive" onClick={() => setShowOverdueDialog(true)}>
+                    <AlertTriangle className="mr-2 h-4 w-4" />
+                    View Overdue Tasks ({overdueTasks.length})
+                  </Button>
+                )}
             </CardContent>
         </Card>
         
-         {overdueTasks.length > 0 && (
-          <Card className="border-destructive">
-            <CardHeader>
-              <CardTitle className="font-headline flex items-center gap-2 text-destructive">
-                <AlertTriangle className="h-6 w-6" />
-                Overdue Tasks
-              </CardTitle>
-              <CardDescription>
-                These tasks have passed their deadline. It's best to address them first.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-               <TaskPlanner
-                  tasks={overdueTasks}
-                  onAddTask={addTask}
-                  onUpdateTask={updateTask}
-                  onDeleteTask={deleteTask}
-                  onSetTaskStatus={setTaskStatus}
-                  onStartTask={handleStartTask}
-                  isCompact={true}
-                />
-            </CardContent>
-          </Card>
-        )}
-
          <TaskPlanner
           tasks={upcomingTasks}
           onAddTask={addTask}
@@ -99,8 +86,8 @@ export default function DashboardPage() {
           onSetTaskStatus={setTaskStatus}
           onStartTask={handleStartTask}
           isCompact={false}
-          title="Your Task Schedule"
-          description="Your AI-prioritized list. Select a task to begin."
+          title="Upcoming Events"
+          description="Your AI-prioritized list of upcoming tasks. Select a task to begin."
         />
       </div>
 
@@ -145,6 +132,16 @@ export default function DashboardPage() {
         tasks={tasks}
         onStartTask={handleStartTask}
         onTasksPrioritized={handleTasksPrioritized}
+      />
+      <OverdueTasksDialog
+        open={showOverdueDialog}
+        onOpenChange={setShowOverdueDialog}
+        tasks={overdueTasks}
+        onAddTask={addTask}
+        onUpdateTask={updateTask}
+        onDeleteTask={deleteTask}
+        onSetTaskStatus={setTaskStatus}
+        onStartTask={handleStartTask}
       />
     </div>
   );
