@@ -6,6 +6,7 @@ import { useFirebase } from '@/firebase';
 import { TaskPlanner } from '@/components/task-planner';
 import { CompletedTasks } from '@/components/completed-tasks';
 import { useRouter } from 'next/navigation';
+import type { Task } from '@/lib/types';
 
 export default function TasksPage() {
   const { user, isUserLoading } = useFirebase();
@@ -16,11 +17,9 @@ export default function TasksPage() {
   const pendingTasks = useMemo(() => tasks.filter(t => t.status === 'pending'), [tasks]);
   const finishedTasks = useMemo(() => tasks.filter(t => t.status !== 'pending'), [tasks]);
   
-  const handleStartTask = (task: any) => {
-    // On this page, starting a task just navigates to the dashboard.
-    // The active task ID is set in localStorage to be picked up by the dashboard.
+  const handleStartTask = (task: Task) => {
     localStorage.setItem('activeTaskId', task.id);
-    router.push('/dashboard');
+    router.push('/timer');
   };
 
   if (isUserLoading) {
@@ -41,14 +40,10 @@ export default function TasksPage() {
           onDeleteTask={deleteTask}
           onSetTaskStatus={setTaskStatus}
           onStartTask={handleStartTask}
-          activeTaskId={null}
+          isCompact={false}
         />
       </div>
       <div>
-         <h2 className="text-2xl font-bold mb-4 font-headline">Task History</h2>
-         <p className="text-muted-foreground mb-6">
-          Review your completed and skipped tasks.
-        </p>
         <CompletedTasks tasks={finishedTasks} onSetTaskStatus={setTaskStatus} />
       </div>
     </div>

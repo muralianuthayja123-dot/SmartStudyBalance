@@ -21,8 +21,9 @@ type TaskPlannerProps = {
   onDeleteTask: (id: string) => void;
   onSetTaskStatus: (id: string, status: TaskStatus) => void;
   onStartTask: (task: Task) => void;
-  activeTaskId: string | null;
   isCompact?: boolean;
+  title?: string;
+  description?: string;
 };
 
 export function TaskPlanner({
@@ -32,8 +33,9 @@ export function TaskPlanner({
   onDeleteTask,
   onSetTaskStatus,
   onStartTask,
-  activeTaskId,
   isCompact = false,
+  title,
+  description
 }: TaskPlannerProps) {
   const [newTaskText, setNewTaskText] = useState('');
   const [newTaskDeadline, setNewTaskDeadline] = useState<Date | undefined>();
@@ -121,25 +123,21 @@ export function TaskPlanner({
     }
   }, [editingTaskId]);
 
+  const cardTitle = title || (isCompact ? "Upcoming Tasks" : "Task Schedule");
+  const cardDescription = description || (isCompact ? "Your next few tasks." : "Your AI-prioritized task list.");
+
   return (
     <Card className={cn("flex flex-col", isCompact ? "max-h-[400px]" : "h-full max-h-[calc(100vh-200px)]")}>
       <CardHeader>
-        <CardTitle className="font-headline">
-          {isCompact ? "Upcoming Tasks" : "Task Schedule"}
-        </CardTitle>
-        <CardDescription>
-            {isCompact ? "Your next few tasks." : "Your AI-prioritized task list."}
-        </CardDescription>
+        <CardTitle className="font-headline">{cardTitle}</CardTitle>
+        <CardDescription>{cardDescription}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col overflow-hidden">
         <ScrollArea className="flex-grow pr-4 -mr-4">
           <div className="space-y-3">
             {pendingTasks.length > 0 ? (
                 pendingTasks.map((task) => (
-                <div key={task.id} className={cn(
-                    "group flex items-center gap-3 rounded-md p-2 transition-colors",
-                    activeTaskId === task.id ? 'bg-primary/20' : 'hover:bg-muted/50'
-                    )}>
+                <div key={task.id} className="group flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-muted/50">
                 <div className='flex-1'>
                 {editingTaskId === task.id ? (
                     <Input
@@ -170,7 +168,7 @@ export function TaskPlanner({
                     )}>{task.priority}</span>}
                     </div>
                 </div>
-                <div className={cn("ml-auto flex items-center gap-1 transition-opacity", isCompact ? 'opacity-100' : 'opacity-100')}>
+                <div className="ml-auto flex items-center gap-1">
                     {editingTaskId === task.id ? (
                     <div className="flex items-center gap-1">
                         <Popover>
@@ -191,25 +189,20 @@ export function TaskPlanner({
                     </div>
                     ) : (
                     <>
-                        
-                          <>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-green-500" title="Start Task" onClick={() => onStartTask(task)}>
-                              <Play className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-yellow-500" title="Skip Task" onClick={() => onSetTaskStatus(task.id, 'skipped')}>
-                              <SkipForward className="h-4 w-4" />
-                            </Button>
-                           {!isCompact && <>
-                             <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Task" onClick={() => handleEdit(task)}>
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete Task" onClick={() => onDeleteTask(task.id)}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                           </>
-                           }
-                          </>
-                        
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-green-500" title="Start Task" onClick={() => onStartTask(task)}>
+                          <Play className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-yellow-500" title="Skip Task" onClick={() => onSetTaskStatus(task.id, 'skipped')}>
+                          <SkipForward className="h-4 w-4" />
+                        </Button>
+                        {!isCompact && <>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Task" onClick={() => handleEdit(task)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete Task" onClick={() => onDeleteTask(task.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                        </>}
                     </>
                     )}
                 </div>

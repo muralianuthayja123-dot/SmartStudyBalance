@@ -1,85 +1,28 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTasks } from '@/hooks/use-tasks';
-import { useTimer } from '@/hooks/use-timer';
-import type { SessionType, TimerSettings, Task, TaskStatus } from '@/lib/types';
-import { DEFAULT_TIMER_SETTINGS } from '@/lib/constants';
-import { PomodoroTimer } from '@/components/pomodoro-timer';
+import type { Task } from '@/lib/types';
 import { TaskPlanner } from '@/components/task-planner';
-import { AiBreakSuggestion } from '@/components/ai-break-suggestion';
 import { AiTaskSuggestion } from '@/components/ai-task-suggestion';
 import { useFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle2, History, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { isBefore, parseISO } from 'date-fns';
 
 export default function DashboardPage() {
-  const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
+  const router = useRouter();
   const { user, isUserLoading } = useFirebase();
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
-  const [showAiSuggestion, setShowAiSuggestion] = useState(false);
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
-
-  const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
-    if (completedSessionType === 'pomodoro') {
-      if (activeTaskId) {
-        setTaskStatus(activeTaskId, 'completed');
-        setActiveTaskId(null);
-      }
-      setShowAiSuggestion(true);
-    } else {
-      setShowAiTaskSuggestion(true);
-    }
-
-    const pomodorosToday = 0; // Simplified for dashboard
-    const isLongBreak = (pomodorosToday + 1) % settings.longBreakInterval === 0;
-
-    let nextSession: SessionType;
-    if (completedSessionType === 'pomodoro') {
-      nextSession = isLongBreak ? 'longBreak' : 'shortBreak';
-    } else {
-      nextSession = 'pomodoro';
-    }
-    setSessionType(nextSession);
-  }, [settings.longBreakInterval, activeTaskId, setTaskStatus]);
-
-  const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
-    settings,
-    onSessionEnd: handleSessionEnd,
-  });
-
+  
   useEffect(() => {
     setIsMounted(true);
-    const storedSettings = localStorage.getItem('timerSettings');
-    if (storedSettings) {
-      setSettings(JSON.parse(storedSettings));
-    }
-    const lastActiveTask = localStorage.getItem('activeTaskId');
-    if (lastActiveTask) {
-      setActiveTaskId(lastActiveTask);
-    }
   }, []);
-
-  useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem('timerSettings', JSON.stringify(settings));
-    }
-  }, [settings, isMounted]);
-
-  useEffect(() => {
-    if (isMounted) {
-      if (activeTaskId) {
-        localStorage.setItem('activeTaskId', activeTaskId);
-      } else {
-        localStorage.removeItem('activeTaskId');
-      }
-    }
-  }, [isMounted, activeTaskId]);
 
   const { overdueTasks, upcomingTasks, completedTasksToday } = useMemo(() => {
     const now = new Date();
@@ -92,39 +35,37 @@ export default function DashboardPage() {
     }
   }, [tasks]);
 
-
   if (!isMounted || isUserLoading) {
     return null; // or a loading skeleton
   }
-
-  const completedTasksText = tasks.filter(t => t.status === 'completed').map(t => t.text).join(', ') || 'No tasks completed yet.';
   
   const handleStartTask = (task: Task) => {
-    setActiveTaskId(task.id);
-    setSessionType('pomodoro');
-    startTimer();
+    localStorage.setItem('activeTaskId', task.id);
+    router.push('/timer');
   };
   
   const handleTasksPrioritized = (prioritizedTasks: Task[]) => {
     bulkUpdateTasks(prioritizedTasks);
   };
   
-  const activeTask = tasks.find(t => t.id === activeTaskId);
-  
   return (
-    <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
-      <div className="lg:col-span-2 grid auto-rows-max items-start gap-4">
-        <PomodoroTimer
-          time={time}
-          isRunning={isRunning}
-          sessionType={sessionType}
-          onStartPause={isRunning ? pauseTimer : startTimer}
-          onReset={resetTimer}
-          onSessionTypeChange={setSessionType}
-          settings={settings}
-          activeTask={activeTask}
-          onStartNext={() => setShowAiTaskSuggestion(true)}
-        />
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="lg:col-span-2 grid auto-rows-max items-start gap-6">
+        <Card>
+           <CardHeader>
+              <CardTitle className="font-headline text-2xl">Welcome Back!</CardTitle>
+              <CardDescription>
+                Here's what your schedule looks like. Ready to get started?
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+                 <Button onClick={() => setShowAiTaskSuggestion(true)}>
+                    <Lightbulb className="mr-2 h-4 w-4" />
+                    Generate a New Schedule
+                </Button>
+            </CardContent>
+        </Card>
+        
          {overdueTasks.length > 0 && (
           <Card className="border-destructive">
             <CardHeader>
@@ -144,24 +85,26 @@ export default function DashboardPage() {
                   onDeleteTask={deleteTask}
                   onSetTaskStatus={setTaskStatus}
                   onStartTask={handleStartTask}
-                  activeTaskId={activeTaskId}
                   isCompact={true}
                 />
             </CardContent>
           </Card>
         )}
-      </div>
-      <div className="grid auto-rows-max items-start gap-4 lg:col-span-1">
-        <TaskPlanner
+
+         <TaskPlanner
           tasks={upcomingTasks}
           onAddTask={addTask}
           onUpdateTask={updateTask}
           onDeleteTask={deleteTask}
           onSetTaskStatus={setTaskStatus}
           onStartTask={handleStartTask}
-          activeTaskId={activeTaskId}
-          isCompact={true}
+          isCompact={false}
+          title="Your Task Schedule"
+          description="Your AI-prioritized list. Select a task to begin."
         />
+      </div>
+
+      <div className="space-y-6 lg:col-span-1">
         <Card>
           <CardHeader>
             <CardTitle className="font-headline flex items-center gap-2">
@@ -195,12 +138,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-      <AiBreakSuggestion
-        open={showAiSuggestion}
-        onOpenChange={setShowAiSuggestion}
-        completedTasks={completedTasksText}
-        sessionDuration={settings.pomodoro.toString()}
-      />
+      
       <AiTaskSuggestion
         open={showAiTaskSuggestion}
         onOpenChange={setShowAiTaskSuggestion}

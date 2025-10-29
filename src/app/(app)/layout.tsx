@@ -12,7 +12,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { BookCheck, LayoutDashboard, ListTodo, PieChart, Settings, User } from 'lucide-react';
+import { BookCheck, LayoutDashboard, ListTodo, PieChart, Settings, User, Timer } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -47,6 +47,18 @@ export default function AppLayout({
                   <Link href="/dashboard">
                     <LayoutDashboard />
                     <span>Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+               <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isActive('/timer')}
+                  tooltip="Timer"
+                >
+                  <Link href="/timer">
+                    <Timer />
+                    <span>Timer</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

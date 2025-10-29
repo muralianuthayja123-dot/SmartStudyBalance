@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useFirebase } from '@/firebase';
 import { useTasks } from '@/hooks/use-tasks';
 import { ProgressTracker } from '@/components/progress-tracker';
@@ -25,20 +25,6 @@ export default function AnalyticsPage() {
     }
   }, []);
   
-  const { progressPercentage, completedTodayCount } = useMemo(() => {
-    const today = new Date().toDateString();
-    const completedToday = tasks.filter(task => {
-      if (task.status !== 'completed' || !task.completedAt) {
-        return false;
-      }
-      const completionDate = task.completedAt.toDate();
-      return new Date(completionDate).toDateString() === today;
-    }).length;
-    const goal = 5; // Example daily goal
-    const percentage = goal > 0 ? Math.min((completedToday / goal) * 100, 100) : 0;
-    return { progressPercentage: percentage, completedTodayCount: completedToday };
-  }, [tasks]);
-
 
   if (!isMounted || isUserLoading) {
     return <div>Loading...</div>; // Or a skeleton loader
