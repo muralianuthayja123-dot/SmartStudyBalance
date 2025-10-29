@@ -28,6 +28,7 @@ type TaskPlannerProps = {
   onSetTaskStatus: (id: string, status: TaskStatus) => void;
   onStartTask: (task: Task) => void;
   isCompact?: boolean;
+  hideAddTask?: boolean;
   title?: string;
   description?: string;
   cardClassName?: string;
@@ -41,6 +42,7 @@ export function TaskPlanner({
   onSetTaskStatus,
   onStartTask,
   isCompact = false,
+  hideAddTask = false,
   title,
   description,
   cardClassName
@@ -221,7 +223,7 @@ export function TaskPlanner({
             )}
           </div>
         </ScrollArea>
-        {!isCompact && (
+        {!isCompact && !hideAddTask && (
           <div className="mt-4 flex flex-col gap-2 pt-4 border-t">
             <Input
               placeholder="Add a new task..."

@@ -26,7 +26,7 @@ export default function DashboardPage() {
     return {
       overdueTasks: pending.filter(t => t.deadline && isBefore(parseISO(t.deadline), now)),
       upcomingTasks: pending.filter(t => !t.deadline || !isBefore(parseISO(t.deadline), now)),
-      completedTasksToday: tasks.filter(t => t.status === 'completed' && t.completedAt && new Date(t.completedAt.toDate()).toDateString() === new Date().toDateString()),
+      completedTasksToday: tasks.filter(t => t.status === 'completed' && t.completedAt && new Date((t.completedAt as any).toDate()).toDateString() === new Date().toDateString()),
     }
   }, [tasks]);
 
@@ -71,6 +71,7 @@ export default function DashboardPage() {
             onSetTaskStatus={setTaskStatus}
             onStartTask={handleStartTask}
             isCompact={false}
+            hideAddTask={true}
             title="Overdue Tasks"
             description="These tasks have passed their deadline. It's best to address them as soon as possible."
             cardClassName="border-destructive"
