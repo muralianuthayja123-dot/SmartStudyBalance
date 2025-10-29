@@ -59,35 +59,15 @@ export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
     return { progressPercentage: percentage, completedTodayCount: completedToday };
   }, [tasks]);
 
-  const weeklyData = useMemo(() => {
-    const data = [];
-    const existingTaskIds = new Set(tasks.map(t => t.id));
-
-    for (let i = 6; i >= 0; i--) {
-      const date = subDays(new Date(), i);
-      const dateString = date.toISOString().split('T')[0];
-      const log = sessionLog.find(log => log.date === dateString);
-      
-      const validCompletedTasks = (log && log.tasksCompleted) ? log.tasksCompleted.filter(id => existingTaskIds.has(id)) : [];
-
-      data.push({
-        name: format(date, 'EEE'),
-        pomodoros: log?.count || 0,
-        tasksCompleted: validCompletedTasks,
-      });
-    }
-    return data;
-  }, [sessionLog, tasks]);
-
   return (
     <div className="space-y-8">
        <Card>
           <CardHeader>
              <CardTitle className="font-headline flex items-center gap-2">
                 <CheckCircle className="h-6 w-6 text-green-500" />
-                Today's Goal
+                Today's Goal Progress
              </CardTitle>
-             <CardDescription>You have completed {completedTodayCount} of {DAILY_GOAL} tasks today.</CardDescription>
+             <CardDescription>A visual representation of your completed tasks for today.</CardDescription>
           </CardHeader>
           <CardContent>
             <Progress value={progressPercentage} aria-label="Today's task progress" />

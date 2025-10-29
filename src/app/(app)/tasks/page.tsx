@@ -5,14 +5,23 @@ import { useTasks } from '@/hooks/use-tasks';
 import { useFirebase } from '@/firebase';
 import { TaskPlanner } from '@/components/task-planner';
 import { CompletedTasks } from '@/components/completed-tasks';
+import { useRouter } from 'next/navigation';
 
 export default function TasksPage() {
   const { user, isUserLoading } = useFirebase();
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus } = useTasks(user?.uid);
-  const [activeTaskId, setActiveTaskId] = useState<string | null>(null); // This page won't start timers, but planner needs it
+  const router = useRouter();
+
 
   const pendingTasks = useMemo(() => tasks.filter(t => t.status === 'pending'), [tasks]);
   const finishedTasks = useMemo(() => tasks.filter(t => t.status !== 'pending'), [tasks]);
+  
+  const handleStartTask = (task: any) => {
+    // On this page, starting a task just navigates to the dashboard.
+    // The active task ID is set in localStorage to be picked up by the dashboard.
+    localStorage.setItem('activeTaskId', task.id);
+    router.push('/dashboard');
+  };
 
   if (isUserLoading) {
     return <div>Loading...</div>;
@@ -31,7 +40,7 @@ export default function TasksPage() {
           onUpdateTask={updateTask}
           onDeleteTask={deleteTask}
           onSetTaskStatus={setTaskStatus}
-          onStartTask={() => {}} // No-op on this page
+          onStartTask={handleStartTask}
           activeTaskId={null}
         />
       </div>

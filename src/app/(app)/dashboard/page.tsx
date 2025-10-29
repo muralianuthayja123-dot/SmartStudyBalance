@@ -11,9 +11,10 @@ import { AiBreakSuggestion } from '@/components/ai-break-suggestion';
 import { AiTaskSuggestion } from '@/components/ai-task-suggestion';
 import { useFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle2, History } from 'lucide-react';
+import { CheckCircle2, History, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { isBefore, parseISO } from 'date-fns';
 
 export default function DashboardPage() {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
@@ -80,6 +81,18 @@ export default function DashboardPage() {
     }
   }, [isMounted, activeTaskId]);
 
+  const { overdueTasks, upcomingTasks, completedTasksToday } = useMemo(() => {
+    const now = new Date();
+    const pending = tasks.filter(t => t.status === 'pending');
+    
+    return {
+      overdueTasks: pending.filter(t => t.deadline && isBefore(parseISO(t.deadline), now)),
+      upcomingTasks: pending.filter(t => !t.deadline || !isBefore(parseISO(t.deadline), now)),
+      completedTasksToday: tasks.filter(t => t.status === 'completed' && t.completedAt && new Date(t.completedAt.toDate()).toDateString() === new Date().toDateString()),
+    }
+  }, [tasks]);
+
+
   if (!isMounted || isUserLoading) {
     return null; // or a loading skeleton
   }
@@ -97,9 +110,7 @@ export default function DashboardPage() {
   };
   
   const activeTask = tasks.find(t => t.id === activeTaskId);
-  const upcomingTasks = tasks.filter(t => t.status === 'pending').slice(0, 5);
-  const completedTasksToday = tasks.filter(t => t.status === 'completed' && t.completedAt && new Date(t.completedAt.toDate()).toDateString() === new Date().toDateString());
-
+  
   return (
     <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
       <div className="lg:col-span-2 grid auto-rows-max items-start gap-4">
@@ -114,6 +125,31 @@ export default function DashboardPage() {
           activeTask={activeTask}
           onStartNext={() => setShowAiTaskSuggestion(true)}
         />
+         {overdueTasks.length > 0 && (
+          <Card className="border-destructive">
+            <CardHeader>
+              <CardTitle className="font-headline flex items-center gap-2 text-destructive">
+                <AlertTriangle className="h-6 w-6" />
+                Overdue Tasks
+              </CardTitle>
+              <CardDescription>
+                These tasks have passed their deadline. It's best to address them first.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+               <TaskPlanner
+                  tasks={overdueTasks}
+                  onAddTask={addTask}
+                  onUpdateTask={updateTask}
+                  onDeleteTask={deleteTask}
+                  onSetTaskStatus={setTaskStatus}
+                  onStartTask={handleStartTask}
+                  activeTaskId={activeTaskId}
+                  isCompact={true}
+                />
+            </CardContent>
+          </Card>
+        )}
       </div>
       <div className="grid auto-rows-max items-start gap-4 lg:col-span-1">
         <TaskPlanner

@@ -170,7 +170,7 @@ export function TaskPlanner({
                     )}>{task.priority}</span>}
                     </div>
                 </div>
-                <div className="ml-auto flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className={cn("ml-auto flex items-center gap-1 transition-opacity", isCompact ? 'opacity-0 group-hover:opacity-100' : 'opacity-100')}>
                     {editingTaskId === task.id ? (
                     <div className="flex items-center gap-1">
                         <Popover>
@@ -191,7 +191,7 @@ export function TaskPlanner({
                     </div>
                     ) : (
                     <>
-                        {!isCompact && (
+                        
                           <>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-green-500" title="Start Task" onClick={() => onStartTask(task)}>
                               <Play className="h-4 w-4" />
@@ -199,14 +199,17 @@ export function TaskPlanner({
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-yellow-500" title="Skip Task" onClick={() => onSetTaskStatus(task.id, 'skipped')}>
                               <SkipForward className="h-4 w-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Task" onClick={() => handleEdit(task)}>
+                           {!isCompact && <>
+                             <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Task" onClick={() => handleEdit(task)}>
                               <Edit className="h-4 w-4" />
                             </Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete Task" onClick={() => onDeleteTask(task.id)}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
+                           </>
+                           }
                           </>
-                        )}
+                        
                     </>
                     )}
                 </div>
