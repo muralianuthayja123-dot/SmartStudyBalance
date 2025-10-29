@@ -54,6 +54,16 @@ export default function TimerPage() {
     };
   }, []);
 
+  const handleSettingsChange = (newSettings: TimerSettings) => {
+    setSettings(newSettings);
+    localStorage.setItem('timerSettings', JSON.stringify(newSettings));
+    // Dispatch a storage event to notify other tabs/windows, including this one.
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'timerSettings',
+      newValue: JSON.stringify(newSettings),
+    }));
+  };
+
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
       if (completedSessionType === 'pomodoro') {
         if (activeTaskId) {
@@ -137,6 +147,7 @@ export default function TimerPage() {
           onReset={resetTimer}
           onSessionTypeChange={setSessionType}
           settings={settings}
+          onSettingsChange={handleSettingsChange}
           activeTask={activeTask}
           onStartNext={() => router.push('/dashboard')}
         />
