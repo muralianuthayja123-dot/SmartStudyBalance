@@ -18,6 +18,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function AppLayout({
   children,
@@ -135,10 +137,26 @@ export default function AppLayout({
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <div className="group/menu-item relative flex items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm text-sidebar-foreground">
-                    <User />
-                    <span className="truncate">{user?.displayName ?? user?.email ?? 'Profile'}</span>
-                </div>
+                <Popover>
+                    <PopoverTrigger asChild>
+                       <button className="group/menu-item relative flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm text-sidebar-foreground hover:bg-sidebar-accent">
+                            <User />
+                            <span className="truncate group-data-[collapsible=icon]:hidden">{user?.displayName ?? 'Profile'}</span>
+                       </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64" side="right" align="start">
+                        <div className="flex items-center gap-4">
+                        <Avatar>
+                            {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName ?? ''} />}
+                            <AvatarFallback>{user.displayName?.charAt(0).toUpperCase() ?? user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="grid gap-1">
+                            <p className="font-semibold">{user.displayName}</p>
+                            <p className="text-sm text-muted-foreground">{user.email}</p>
+                        </div>
+                        </div>
+                    </PopoverContent>
+                </Popover>
               </SidebarMenuItem>
               <SidebarMenuItem>
                  <SidebarMenuButton onClick={handleLogout} tooltip="Log Out">
