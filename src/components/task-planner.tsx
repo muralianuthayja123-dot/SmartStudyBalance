@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Plus, Trash2, Edit, CalendarIcon, Play, SkipForward } from 'lucide-react';
+import { Plus, Trash2, Edit, CalendarIcon, Play, SkipForward, MoreVertical } from 'lucide-react';
 import type { Task, TaskStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -13,6 +13,12 @@ import { format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 import Link from 'next/link';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type TaskPlannerProps = {
   tasks: Task[];
@@ -134,10 +140,14 @@ export function TaskPlanner({
       </CardHeader>
       <CardContent className="flex flex-1 flex-col overflow-hidden">
         <ScrollArea className="flex-grow pr-4 -mr-4">
-          <div className="space-y-3">
+          <div className="space-y-1">
             {pendingTasks.length > 0 ? (
                 pendingTasks.map((task) => (
-                <div key={task.id} className="group flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-muted/50">
+                <DropdownMenu key={task.id}>
+                <div 
+                  className="group flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-muted/50 cursor-pointer"
+                  onClick={() => onStartTask(task)}
+                >
                 <div className='flex-1'>
                 {editingTaskId === task.id ? (
                     <Input
@@ -145,8 +155,12 @@ export function TaskPlanner({
                         value={editingText}
                         onChange={(e) => setEditingText(e.target.value)}
                         onBlur={() => handleSaveEdit(task.id)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit(task.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleSaveEdit(task.id);
+                          if (e.key === 'Escape') setEditingTaskId(null);
+                        }}
                         className="h-8 flex-1"
+                        onClick={(e) => e.stopPropagation()} // Prevent starting task when editing
                     />
                 ) : (
                     <span className='text-sm font-medium'>
@@ -168,45 +182,34 @@ export function TaskPlanner({
                     )}>{task.priority}</span>}
                     </div>
                 </div>
-                <div className="ml-auto flex items-center gap-1">
-                    {editingTaskId === task.id ? (
-                    <div className="flex items-center gap-1">
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" size="icon" className='h-8 w-8'>
-                                    <CalendarIcon className="h-4 w-4" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                                <Calendar
-                                    mode="single"
-                                    selected={editingDeadline}
-                                    onSelect={setEditingDeadline}
-                                    initialFocus
-                                />
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                    ) : (
-                    <>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-green-500" title="Start Task" onClick={() => onStartTask(task)}>
-                          <Play className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-yellow-500" title="Skip Task" onClick={() => onSetTaskStatus(task.id, 'skipped')}>
-                          <SkipForward className="h-4 w-4" />
-                        </Button>
-                        {!isCompact && <>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Task" onClick={() => handleEdit(task)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete Task" onClick={() => onDeleteTask(task.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                        </>}
-                    </>
-                    )}
+                  <Play className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                     <Button variant="ghost" size="icon" className="h-8 w-8 ml-auto shrink-0">
+                        <MoreVertical className="h-4 w-4" />
+                     </Button>
+                  </DropdownMenuTrigger>
                 </div>
-                </div>
+                 <DropdownMenuContent onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenuItem onSelect={() => onStartTask(task)}>
+                      <Play className="mr-2 h-4 w-4" />
+                      <span>Start Task</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onSetTaskStatus(task.id, 'skipped')}>
+                      <SkipForward className="mr-2 h-4 w-4" />
+                      <span>Skip Task</span>
+                    </DropdownMenuItem>
+                    {!isCompact && <>
+                      <DropdownMenuItem onSelect={() => handleEdit(task)}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        <span>Edit Task</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => onDeleteTask(task.id)} className="text-destructive">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        <span>Delete Task</span>
+                      </DropdownMenuItem>
+                    </>}
+                  </DropdownMenuContent>
+                </DropdownMenu>
             ))
             ) : (
                 <div className="text-center text-sm text-muted-foreground py-10">
