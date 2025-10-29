@@ -5,36 +5,32 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  FormDescription,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 import type { TimerSettings } from '@/lib/types';
-import { useState } from 'react';
-import { Label } from './ui/label';
+import { useToast } from '@/hooks/use-toast';
 
 const settingsSchema = z.object({
-  pomodoro: z.number().min(1).max(120),
-  shortBreak: z.number().min(1).max(30),
-  longBreak: z.number().min(1).max(60),
-  longBreakInterval: z.number().min(1).max(10),
+  pomodoro: z.coerce.number().min(1, "Must be at least 1 min").max(120),
+  shortBreak: z.coerce.number().min(1, "Must be at least 1 min").max(30),
+  longBreak: z.coerce.number().min(1, "Must be at least 1 min").max(60),
+  longBreakInterval: z.coerce.number().min(1, "Must be at least 1").max(10),
 });
 
-type SettingsDialogProps = {
-  children: React.ReactNode;
+type SettingsFormProps = {
   settings: TimerSettings;
   onSettingsChange: (settings: TimerSettings) => void;
 };
 
-export function SettingsDialog({ children, settings, onSettingsChange }: SettingsDialogProps) {
-  const [open, setOpen] = useState(false);
+export function SettingsDialog({ settings, onSettingsChange }: SettingsFormProps) {
+  const { toast } = useToast();
   const form = useForm<TimerSettings>({
     resolver: zodResolver(settingsSchema),
     defaultValues: settings,
@@ -42,80 +38,77 @@ export function SettingsDialog({ children, settings, onSettingsChange }: Setting
 
   const onSubmit = (data: TimerSettings) => {
     onSettingsChange(data);
-    setOpen(false);
+    toast({
+      title: "Settings Saved",
+      description: "Your new timer settings have been applied.",
+    });
   };
   
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle className='font-headline'>Settings</DialogTitle>
-          <DialogDescription>Customize your Pomodoro timer and preferences.</DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
-            <div className="grid grid-cols-2 gap-4">
-               <FormField
-                  control={form.control}
-                  name="pomodoro"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Pomodoro</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-               <FormField
-                  control={form.control}
-                  name="shortBreak"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Short Break</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="longBreak"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Long Break</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="longBreakInterval"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Long Break Interval</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/>
-                      </FormControl>
-                       <FormMessage />
-                    </FormItem>
-                  )}
-                />
-            </div>
-            
-            <DialogFooter>
-              <Button type="submit">Save changes</Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="grid grid-cols-2 gap-4">
+           <FormField
+              control={form.control}
+              name="pomodoro"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Pomodoro</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+           <FormField
+              control={form.control}
+              name="shortBreak"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Short Break</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="longBreak"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Long Break</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="longBreakInterval"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Long Break Interval</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} />
+                  </FormControl>
+                  <FormDescription className="col-span-2">
+                    Pomodoros before a long break.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+        </div>
+        
+        <div className="flex justify-end">
+          <Button type="submit">Save Changes</Button>
+        </div>
+      </form>
+    </Form>
   );
 }

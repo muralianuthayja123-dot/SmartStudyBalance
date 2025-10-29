@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Plus, Trash2, Edit, Check, CalendarIcon, Play, SkipForward } from 'lucide-react';
+import { Plus, Trash2, Edit, CalendarIcon, Play, SkipForward } from 'lucide-react';
 import type { Task, TaskStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -12,6 +12,7 @@ import { Calendar } from './ui/calendar';
 import { format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
+import Link from 'next/link';
 
 type TaskPlannerProps = {
   tasks: Task[];
@@ -21,6 +22,7 @@ type TaskPlannerProps = {
   onSetTaskStatus: (id: string, status: TaskStatus) => void;
   onStartTask: (task: Task) => void;
   activeTaskId: string | null;
+  isCompact?: boolean;
 };
 
 export function TaskPlanner({
@@ -31,6 +33,7 @@ export function TaskPlanner({
   onSetTaskStatus,
   onStartTask,
   activeTaskId,
+  isCompact = false,
 }: TaskPlannerProps) {
   const [newTaskText, setNewTaskText] = useState('');
   const [newTaskDeadline, setNewTaskDeadline] = useState<Date | undefined>();
@@ -95,17 +98,14 @@ export function TaskPlanner({
     return [...tasks]
       .filter(task => task.status === 'pending')
       .sort((a, b) => {
-        // First, by deadline (earlier first)
         const aDeadline = a.deadline ? new Date(a.deadline).getTime() : Infinity;
         const bDeadline = b.deadline ? new Date(b.deadline).getTime() : Infinity;
         if (aDeadline !== bDeadline) return aDeadline - bDeadline;
 
-        // Then by AI-assigned priority
         if (a.priority && b.priority && priorityOrder[a.priority] !== priorityOrder[b.priority]) {
           return priorityOrder[a.priority] - priorityOrder[b.priority];
         }
         
-        // Finally by creation time for tie-breaking
         if(a.createdAt && b.createdAt) {
           const aTime = (a.createdAt as any).toDate ? (a.createdAt as any).toDate().getTime() : a.createdAt.toMillis();
           const bTime = (b.createdAt as any).toDate ? (b.createdAt as any).toDate().getTime() : b.createdAt.toMillis();
@@ -122,10 +122,14 @@ export function TaskPlanner({
   }, [editingTaskId]);
 
   return (
-    <Card className="h-full max-h-[500px] flex flex-col">
+    <Card className={cn("flex flex-col", isCompact ? "max-h-[400px]" : "h-full max-h-[calc(100vh-200px)]")}>
       <CardHeader>
-        <CardTitle className="font-headline">Task Schedule</CardTitle>
-        <CardDescription>Your AI-prioritized task list.</CardDescription>
+        <CardTitle className="font-headline">
+          {isCompact ? "Upcoming Tasks" : "Task Schedule"}
+        </CardTitle>
+        <CardDescription>
+            {isCompact ? "Your next few tasks." : "Your AI-prioritized task list."}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col overflow-hidden">
         <ScrollArea className="flex-grow pr-4 -mr-4">
@@ -147,10 +151,8 @@ export function TaskPlanner({
                         className="h-8 flex-1"
                     />
                 ) : (
-                    <span
-                    className={cn('text-sm font-medium', task.status !== 'pending' && 'text-muted-foreground line-through italic')}
-                    >
-                    {task.text}
+                    <span className='text-sm font-medium'>
+                      {task.text}
                     </span>
                 )}
                 <div className='flex items-center gap-2 text-xs text-muted-foreground mt-1'>
@@ -189,18 +191,22 @@ export function TaskPlanner({
                     </div>
                     ) : (
                     <>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-green-500" title="Start Task" onClick={() => onStartTask(task)}>
-                          <Play className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-yellow-500" title="Skip Task" onClick={() => onSetTaskStatus(task.id, 'skipped')}>
-                          <SkipForward className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Task" onClick={() => handleEdit(task)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete Task" onClick={() => onDeleteTask(task.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {!isCompact && (
+                          <>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-green-500" title="Start Task" onClick={() => onStartTask(task)}>
+                              <Play className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-yellow-500" title="Skip Task" onClick={() => onSetTaskStatus(task.id, 'skipped')}>
+                              <SkipForward className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Task" onClick={() => handleEdit(task)}>
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete Task" onClick={() => onDeleteTask(task.id)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
                     </>
                     )}
                 </div>
@@ -213,35 +219,44 @@ export function TaskPlanner({
             )}
           </div>
         </ScrollArea>
-        <div className="mt-4 flex flex-col gap-2 pt-4 border-t">
-          <Input
-            placeholder="Add a new task..."
-            value={newTaskText}
-            onChange={(e) => setNewTaskText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleAddTask()}
-          />
-          <div className='flex items-center gap-2'>
-            <Popover>
-                <PopoverTrigger asChild>
-                    <Button variant="outline" className='w-full justify-start text-left font-normal'>
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {newTaskDeadline ? format(newTaskDeadline, 'PPP') : <span>Set deadline</span>}
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                    <Calendar
-                        mode="single"
-                        selected={newTaskDeadline}
-                        onSelect={setNewTaskDeadline}
-                        initialFocus
-                    />
-                </PopoverContent>
-            </Popover>
-            <Button onClick={handleAddTask} size="icon" aria-label="Add Task">
-              <Plus className="h-5 w-5" />
-            </Button>
+        {!isCompact && (
+          <div className="mt-4 flex flex-col gap-2 pt-4 border-t">
+            <Input
+              placeholder="Add a new task..."
+              value={newTaskText}
+              onChange={(e) => setNewTaskText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAddTask()}
+            />
+            <div className='flex items-center gap-2'>
+              <Popover>
+                  <PopoverTrigger asChild>
+                      <Button variant="outline" className='w-full justify-start text-left font-normal'>
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {newTaskDeadline ? format(newTaskDeadline, 'PPP') : <span>Set deadline</span>}
+                      </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                      <Calendar
+                          mode="single"
+                          selected={newTaskDeadline}
+                          onSelect={setNewTaskDeadline}
+                          initialFocus
+                      />
+                  </PopoverContent>
+              </Popover>
+              <Button onClick={handleAddTask} size="icon" aria-label="Add Task">
+                <Plus className="h-5 w-5" />
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
+        {isCompact && (
+           <div className="mt-4 pt-4 border-t">
+              <Button asChild className="w-full">
+                <Link href="/tasks">Manage All Tasks</Link>
+              </Button>
+           </div>
+        )}
       </CardContent>
     </Card>
   );

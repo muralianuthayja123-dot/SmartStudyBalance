@@ -4,8 +4,9 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, TooltipProps
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { useMemo } from 'react';
-import { subDays, format, isToday, parseISO } from 'date-fns';
+import { subDays, format, isToday } from 'date-fns';
 import { Task } from '@/lib/types';
+import { CheckCircle, History } from 'lucide-react';
 
 type SessionLog = {
   date: string;
@@ -45,7 +46,7 @@ const CustomTooltip = ({ active, payload, label, tasks }: TooltipProps<number, s
 };
 
 export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
-  const { progressPercentage } = useMemo(() => {
+  const { progressPercentage, completedTodayCount } = useMemo(() => {
     const completedToday = tasks.filter(task => {
       if (task.status !== 'completed' || !task.completedAt) {
         return false;
@@ -55,7 +56,7 @@ export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
     }).length;
 
     const percentage = DAILY_GOAL > 0 ? Math.min((completedToday / DAILY_GOAL) * 100, 100) : 0;
-    return { progressPercentage: percentage };
+    return { progressPercentage: percentage, completedTodayCount: completedToday };
   }, [tasks]);
 
   const weeklyData = useMemo(() => {
@@ -79,33 +80,44 @@ export function ProgressTracker({ sessionLog, tasks }: ProgressTrackerProps) {
   }, [sessionLog, tasks]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-headline">Progress</CardTitle>
-        <CardDescription>Stay consistent to build a strong habit.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-8">
-        <div>
-          <h3 className="mb-2 text-lg font-medium">Today's Progress</h3>
-          <Progress value={progressPercentage} aria-label="Today's task progress" />
-        </div>
-        <div>
-          <h3 className="mb-4 text-lg font-medium">This Week (Pomodoros)</h3>
-          <div className="h-[200px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weeklyData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
-                <Tooltip
-                  cursor={{ fill: 'hsl(var(--muted))' }}
-                  content={<CustomTooltip tasks={tasks} />}
-                />
-                <Bar dataKey="pomodoros" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="space-y-8">
+       <Card>
+          <CardHeader>
+             <CardTitle className="font-headline flex items-center gap-2">
+                <CheckCircle className="h-6 w-6 text-green-500" />
+                Today's Goal
+             </CardTitle>
+             <CardDescription>You have completed {completedTodayCount} of {DAILY_GOAL} tasks today.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Progress value={progressPercentage} aria-label="Today's task progress" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-headline flex items-center gap-2">
+              <History className="h-6 w-6" />
+              Weekly Pomodoros
+            </CardTitle>
+            <CardDescription>Stay consistent to build a strong habit.</CardDescription>
+          </CardHeader>
+          <CardContent>
+             <div className="h-[200px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={weeklyData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                    <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                    <Tooltip
+                      cursor={{ fill: 'hsl(var(--muted))' }}
+                      content={<CustomTooltip tasks={tasks} />}
+                    />
+                    <Bar dataKey="pomodoros" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+          </CardContent>
+       </Card>
+    </div>
   );
 }
