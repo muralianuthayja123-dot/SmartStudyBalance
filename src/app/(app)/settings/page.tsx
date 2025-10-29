@@ -1,15 +1,41 @@
 'use client';
+import { useState, useEffect } from 'react';
 import { SettingsDialog } from '@/components/settings-dialog';
 import type { TimerSettings } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DEFAULT_TIMER_SETTINGS } from '@/lib/constants';
 
-type SettingsPageProps = {
-  settings?: TimerSettings;
-  onSettingsChange?: (settings: TimerSettings) => void;
-}
+export default function SettingsPage() {
+  const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
+  const [isMounted, setIsMounted] = useState(false);
 
-export default function SettingsPage({ settings = DEFAULT_TIMER_SETTINGS, onSettingsChange = () => {} }: SettingsPageProps) {
+  useEffect(() => {
+    setIsMounted(true);
+    const storedSettings = localStorage.getItem('timerSettings');
+    if (storedSettings) {
+      try {
+        setSettings(JSON.parse(storedSettings));
+      } catch (error) {
+        console.error("Failed to parse timer settings from localStorage", error);
+      }
+    }
+  }, []);
+
+  const handleSettingsChange = (newSettings: TimerSettings) => {
+    setSettings(newSettings);
+    if (isMounted) {
+      localStorage.setItem('timerSettings', JSON.stringify(newSettings));
+       // Dispatch a storage event to notify other tabs/windows
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: 'timerSettings',
+        newValue: JSON.stringify(newSettings),
+      }));
+    }
+  };
+
+  if (!isMounted) {
+    return null; // or a loading skeleton
+  }
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -25,7 +51,7 @@ export default function SettingsPage({ settings = DEFAULT_TIMER_SETTINGS, onSett
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <SettingsDialog settings={settings} onSettingsChange={onSettingsChange} />
+          <SettingsDialog settings={settings} onSettingsChange={handleSettingsChange} />
         </CardContent>
       </Card>
     </div>

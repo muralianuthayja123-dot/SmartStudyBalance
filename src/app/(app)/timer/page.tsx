@@ -10,17 +10,42 @@ import { AiBreakSuggestion } from '@/components/ai-break-suggestion';
 import { useFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 
-type TimerPageProps = {
-  settings?: TimerSettings;
-};
-
-export default function TimerPage({ settings = DEFAULT_TIMER_SETTINGS }: TimerPageProps) {
+export default function TimerPage() {
   const { user, isUserLoading } = useFirebase();
   const { tasks, setTaskStatus } = useTasks(user?.uid);
   const [showAiSuggestion, setShowAiSuggestion] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
   const router = useRouter();
+
+  // Effect to run only on the client after mounting
+  useEffect(() => {
+    setIsMounted(true);
+    // Load settings from localStorage
+    const storedSettings = localStorage.getItem('timerSettings');
+    if (storedSettings) {
+      setSettings(JSON.parse(storedSettings));
+    }
+    
+    // Load active task from localStorage
+    const lastActiveTask = localStorage.getItem('activeTaskId');
+    if (lastActiveTask) {
+      setActiveTaskId(lastActiveTask);
+    }
+    
+    // Listen for storage changes to sync settings
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === 'timerSettings' && event.newValue) {
+        setSettings(JSON.parse(event.newValue));
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
 
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
       if (completedSessionType === 'pomodoro') {
@@ -53,13 +78,9 @@ export default function TimerPage({ settings = DEFAULT_TIMER_SETTINGS }: TimerPa
       
       const pomodorosToday = 0; // Simplified for dashboard
       const isLongBreak = (pomodorosToday + 1) % settings.longBreakInterval === 0;
-      const nextSessionType = isLongBreak ? 'longBreak' : 'shortBreak';
 
       if (completedSessionType !== 'pomodoro') {
           router.push('/dashboard');
-      } else {
-        // After a pomodoro, we might show a suggestion, then move to a break.
-        // The logic to start the next session is handled in `handleStartNextSession`
       }
   }, [activeTaskId, setTaskStatus, router, settings.longBreakInterval]);
 
@@ -68,19 +89,9 @@ export default function TimerPage({ settings = DEFAULT_TIMER_SETTINGS }: TimerPa
     onSessionEnd: handleSessionEnd,
   });
 
-  // This effect runs only once on the client to set the mounted state.
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  // This effect runs once after mounting to load initial data from localStorage.
+  // This effect starts the timer if the 'startTimer' flag is set in localStorage
   useEffect(() => {
     if (isMounted) {
-      const lastActiveTask = localStorage.getItem('activeTaskId');
-      if (lastActiveTask) {
-        setActiveTaskId(lastActiveTask);
-      }
-      
       const shouldStart = localStorage.getItem('startTimer');
       if (shouldStart === 'true') {
         startTimer();
@@ -88,11 +99,13 @@ export default function TimerPage({ settings = DEFAULT_TIMER_SETTINGS }: TimerPa
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMounted, startTimer]);
+  }, [isMounted]); // We only want this to run once based on initial localStorage
   
   const handleStartNextSession = (nextSession: SessionType) => {
     setSessionType(nextSession);
     setShowAiSuggestion(false);
+    // The useTimer hook will automatically reset the time when sessionType changes.
+    // We just push to the timer page to ensure the view is consistent.
     router.push('/timer');
   };
 
