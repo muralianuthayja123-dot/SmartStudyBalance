@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTasks } from '@/hooks/use-tasks';
 import type { Task } from '@/lib/types';
@@ -12,12 +12,14 @@ import { CheckCircle2, Lightbulb, AlertTriangle, SkipForwardIcon } from 'lucide-
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { isBefore, parseISO, isToday } from 'date-fns';
+import { OverdueTasksDialog } from '@/components/overdue-tasks-dialog';
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isUserLoading } = useFirebase();
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
+  const [showOverdueDialog, setShowOverdueDialog] = useState(false);
 
   const { overdueTasks, upcomingTasks, completedTasksToday, skippedTasks } = useMemo(() => {
     const now = new Date();
@@ -35,6 +37,14 @@ export default function DashboardPage() {
       skippedTasks: tasks.filter(t => t.status === 'skipped'),
     }
   }, [tasks]);
+
+  useEffect(() => {
+    if (overdueTasks.length > 0) {
+      // Small delay to ensure it doesn't pop up immediately on load
+      const timer = setTimeout(() => setShowOverdueDialog(true), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [overdueTasks.length]);
 
   if (isUserLoading) {
     return null; // or a loading skeleton
@@ -55,7 +65,7 @@ export default function DashboardPage() {
       <div className="lg:col-span-2 grid auto-rows-max items-start gap-6">
         <Card>
            <CardHeader>
-              <CardTitle className="font-headline text-2xl">Welcome Back!</CardTitle>
+              <CardTitle className="font-headline text-2xl">Welcome Back, {user?.displayName}!</CardTitle>
               <CardDescription>
                 Here's what your schedule looks like. Ready to get started?
               </CardDescription>
@@ -165,6 +175,16 @@ export default function DashboardPage() {
         tasks={tasks}
         onStartTask={handleStartTask}
         onTasksPrioritized={handleTasksPrioritized}
+      />
+      <OverdueTasksDialog
+        open={showOverdueDialog}
+        onOpenChange={setShowOverdueDialog}
+        tasks={overdueTasks}
+        onAddTask={addTask}
+        onUpdateTask={updateTask}
+        onDeleteTask={deleteTask}
+        onSetTaskStatus={setTaskStatus}
+        onStartTask={handleStartTask}
       />
     </div>
   );
