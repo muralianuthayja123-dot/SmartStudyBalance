@@ -23,7 +23,7 @@ export function useTasks(userId?: string) {
   const firestore = useFirestore();
 
   const tasksCollection = useMemoFirebase(() => {
-    if (!userId) return null;
+    if (!userId || !firestore) return null;
     return collection(firestore, 'users', userId, 'tasks');
   }, [firestore, userId]);
 

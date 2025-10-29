@@ -572,27 +572,23 @@ const SidebarMenuButton = React.forwardRef<
       return button
     }
 
-    if (state === "collapsed") {
-       let tooltipContentProps: React.ComponentProps<typeof TooltipContent> = {
-        side: "right",
-        align: "center",
-      };
-      
-      if (typeof tooltip === 'object') {
-          tooltipContentProps = {...tooltipContentProps, ...tooltip}
-      } else {
-          tooltipContentProps.children = tooltip;
-      }
-
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>{button}</TooltipTrigger>
-          <TooltipContent {...tooltipContentProps} />
-        </Tooltip>
-      )
+    let tooltipContentProps: React.ComponentProps<typeof TooltipContent> = {
+      side: "right",
+      align: "center",
+    };
+    
+    if (typeof tooltip === 'object') {
+        tooltipContentProps = {...tooltipContentProps, ...tooltip}
+    } else {
+        tooltipContentProps.children = tooltip;
     }
 
-    return button
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        {state === 'collapsed' && <TooltipContent {...tooltipContentProps} />}
+      </Tooltip>
+    )
   }
 )
 SidebarMenuButton.displayName = "SidebarMenuButton"
