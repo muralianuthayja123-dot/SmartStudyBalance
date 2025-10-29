@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTasks } from '@/hooks/use-tasks';
 import type { Task } from '@/lib/types';
@@ -11,26 +11,39 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CheckCircle2, Lightbulb, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { isBefore, parseISO } from 'date-fns';
+import { isBefore, parseISO, isToday } from 'date-fns';
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isUserLoading } = useFirebase();
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const { overdueTasks, upcomingTasks, completedTasksToday } = useMemo(() => {
+    // Prevent running this logic on the server or before the client has mounted
+    if (!isMounted) {
+      return { overdueTasks: [], upcomingTasks: [], completedTasksToday: [] };
+    }
     const now = new Date();
     const pending = tasks.filter(t => t.status === 'pending');
     
     return {
       overdueTasks: pending.filter(t => t.deadline && isBefore(parseISO(t.deadline), now)),
       upcomingTasks: pending.filter(t => !t.deadline || !isBefore(parseISO(t.deadline), now)),
-      completedTasksToday: tasks.filter(t => t.status === 'completed' && t.completedAt && new Date((t.completedAt as any).toDate()).toDateString() === new Date().toDateString()),
+      completedTasksToday: tasks.filter(t => {
+        if (t.status !== 'completed' || !t.completedAt) return false;
+        const completionDate = (t.completedAt as any).toDate ? (t.completedAt as any).toDate() : new Date((t.completedAt as any).seconds * 1000);
+        return isToday(completionDate);
+      }),
     }
-  }, [tasks]);
+  }, [tasks, isMounted]);
 
-  if (isUserLoading) {
+  if (!isMounted || isUserLoading) {
     return null; // or a loading skeleton
   }
   
