@@ -18,72 +18,78 @@ export default function TimerPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const router = useRouter();
-
-  const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
-    if (completedSessionType === 'pomodoro') {
-      if (activeTaskId) {
-        setTaskStatus(activeTaskId, 'completed');
-        // Log session to localStorage
-        const today = new Date().toDateString();
-        const storedLog = localStorage.getItem('sessionLog');
-        let sessionLog = storedLog ? JSON.parse(storedLog) : [];
-        const todayLogIndex = sessionLog.findIndex((l: any) => l.date === today);
-
-        const completedTaskIds = [activeTaskId];
-
-        if (todayLogIndex > -1) {
-          let updatedLog = { ...sessionLog[todayLogIndex] };
-          updatedLog.count += 1;
-          const existingTasks = Array.isArray(updatedLog.tasksCompleted) ? updatedLog.tasksCompleted : [];
-          updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
-          sessionLog[todayLogIndex] = updatedLog;
-        } else {
-          sessionLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
-        }
-        localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
-        
-        setActiveTaskId(null);
-        localStorage.removeItem('activeTaskId');
-      }
-      setShowAiSuggestion(true);
-    }
-
-    const pomodorosToday = 0; // Simplified for dashboard
-    const isLongBreak = (pomodorosToday + 1) % settings.longBreakInterval === 0;
-
-    let nextSession: SessionType;
-    if (completedSessionType === 'pomodoro') {
-      nextSession = isLongBreak ? 'longBreak' : 'shortBreak';
-    } else {
-      nextSession = 'pomodoro';
-      router.push('/dashboard');
-    }
-    setSessionType(nextSession);
-  }, [settings.longBreakInterval, activeTaskId, setTaskStatus, router]);
-
+  
   const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
     settings,
-    onSessionEnd: handleSessionEnd,
+    onSessionEnd: useCallback((completedSessionType: SessionType) => {
+      if (completedSessionType === 'pomodoro') {
+        if (activeTaskId) {
+          setTaskStatus(activeTaskId, 'completed');
+          // Log session to localStorage
+          const today = new Date().toDateString();
+          const storedLog = localStorage.getItem('sessionLog');
+          let sessionLog = storedLog ? JSON.parse(storedLog) : [];
+          const todayLogIndex = sessionLog.findIndex((l: any) => l.date === today);
+
+          const completedTaskIds = [activeTaskId];
+
+          if (todayLogIndex > -1) {
+            let updatedLog = { ...sessionLog[todayLogIndex] };
+            updatedLog.count += 1;
+            const existingTasks = Array.isArray(updatedLog.tasksCompleted) ? updatedLog.tasksCompleted : [];
+            updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
+            sessionLog[todayLogIndex] = updatedLog;
+          } else {
+            sessionLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
+          }
+          localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
+          
+          setActiveTaskId(null);
+          localStorage.removeItem('activeTaskId');
+        }
+        setShowAiSuggestion(true);
+      }
+
+      const pomodorosToday = 0; // Simplified for dashboard
+      const isLongBreak = (pomodorosToday + 1) % settings.longBreakInterval === 0;
+
+      let nextSession: SessionType;
+      if (completedSessionType === 'pomodoro') {
+        nextSession = isLongBreak ? 'longBreak' : 'shortBreak';
+      } else {
+        nextSession = 'pomodoro';
+        router.push('/dashboard');
+      }
+      setSessionType(nextSession);
+    }, [settings.longBreakInterval, activeTaskId, setTaskStatus, router, setSessionType]),
   });
 
+  // This effect runs only once on the client to set the mounted state.
   useEffect(() => {
     setIsMounted(true);
-    const storedSettings = localStorage.getItem('timerSettings');
-    if (storedSettings) {
-      setSettings(JSON.parse(storedSettings));
-    }
-    const lastActiveTask = localStorage.getItem('activeTaskId');
-    if (lastActiveTask) {
-      setActiveTaskId(lastActiveTask);
-    }
-    
-    const shouldStart = localStorage.getItem('startTimer');
-    if (shouldStart === 'true') {
-      startTimer();
-      localStorage.removeItem('startTimer');
-    }
-  }, [startTimer]);
+  }, []);
 
+  // This effect runs once after mounting to load initial data from localStorage.
+  useEffect(() => {
+    if (isMounted) {
+      const storedSettings = localStorage.getItem('timerSettings');
+      if (storedSettings) {
+        setSettings(JSON.parse(storedSettings));
+      }
+      const lastActiveTask = localStorage.getItem('activeTaskId');
+      if (lastActiveTask) {
+        setActiveTaskId(lastActiveTask);
+      }
+      
+      const shouldStart = localStorage.getItem('startTimer');
+      if (shouldStart === 'true') {
+        startTimer();
+        localStorage.removeItem('startTimer');
+      }
+    }
+  }, [isMounted, startTimer]);
+
+  // This effect synchronizes settings changes to localStorage.
   useEffect(() => {
     if (isMounted) {
       localStorage.setItem('timerSettings', JSON.stringify(settings));
