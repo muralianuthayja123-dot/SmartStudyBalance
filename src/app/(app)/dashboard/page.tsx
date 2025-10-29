@@ -22,6 +22,10 @@ export default function DashboardPage() {
   const [showOverdueDialog, setShowOverdueDialog] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const { overdueTasks, upcomingTasks, completedTasksToday } = useMemo(() => {
     const now = new Date();
     const pending = tasks.filter(t => t.status === 'pending');
@@ -34,11 +38,10 @@ export default function DashboardPage() {
   }, [tasks]);
 
   useEffect(() => {
-    setIsMounted(true);
-    if (overdueTasks.length > 0) {
+    if (isMounted && overdueTasks.length > 0) {
       setShowOverdueDialog(true);
     }
-  }, [overdueTasks.length]);
+  }, [isMounted, overdueTasks.length]);
 
 
   if (!isMounted || isUserLoading) {
