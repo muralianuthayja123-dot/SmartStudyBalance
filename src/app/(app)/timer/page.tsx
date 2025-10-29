@@ -19,47 +19,48 @@ export default function TimerPage() {
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const router = useRouter();
 
-  const onSessionEnd = useCallback((completedSessionType: SessionType) => {
-      if (completedSessionType === 'pomodoro') {
-        if (activeTaskId) {
-          setTaskStatus(activeTaskId, 'completed');
-          // Log session to localStorage
-          const today = new Date().toDateString();
-          const storedLog = localStorage.getItem('sessionLog');
-          let sessionLog = storedLog ? JSON.parse(storedLog) : [];
-          const todayLogIndex = sessionLog.findIndex((l: any) => l.date === today);
-
-          const completedTaskIds = [activeTaskId];
-
-          if (todayLogIndex > -1) {
-            let updatedLog = { ...sessionLog[todayLogIndex] };
-            updatedLog.count += 1;
-            const existingTasks = Array.isArray(updatedLog.tasksCompleted) ? updatedLog.tasksCompleted : [];
-            updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
-            sessionLog[todayLogIndex] = updatedLog;
-          } else {
-            sessionLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
-          }
-          localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
-          
-          setActiveTaskId(null);
-          localStorage.removeItem('activeTaskId');
-        }
-        setShowAiSuggestion(true);
-      }
-      
-      // We need to move to the next session type *after* handling the end of the current one.
-      // We will handle this in the AiBreakSuggestion or a similar component.
-      // For now, let's just go to the dashboard after a pomodoro.
-      if (completedSessionType !== 'pomodoro') {
-        router.push('/dashboard');
-      }
-      
-  }, [activeTaskId, setTaskStatus, router]);
-  
   const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
     settings,
-    onSessionEnd,
+    onSessionEnd: useCallback((completedSessionType: SessionType) => {
+        if (completedSessionType === 'pomodoro') {
+          if (activeTaskId) {
+            setTaskStatus(activeTaskId, 'completed');
+            // Log session to localStorage
+            const today = new Date().toDateString();
+            const storedLog = localStorage.getItem('sessionLog');
+            let sessionLog = storedLog ? JSON.parse(storedLog) : [];
+            const todayLogIndex = sessionLog.findIndex((l: any) => l.date === today);
+
+            const completedTaskIds = [activeTaskId];
+
+            if (todayLogIndex > -1) {
+              let updatedLog = { ...sessionLog[todayLogIndex] };
+              updatedLog.count += 1;
+              const existingTasks = Array.isArray(updatedLog.tasksCompleted) ? updatedLog.tasksCompleted : [];
+              updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
+              sessionLog[todayLogIndex] = updatedLog;
+            } else {
+              sessionLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
+            }
+            localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
+            
+            setActiveTaskId(null);
+            localStorage.removeItem('activeTaskId');
+          }
+          setShowAiSuggestion(true);
+        }
+        
+        const pomodorosToday = 0; // Simplified for dashboard
+        const isLongBreak = (pomodorosToday + 1) % settings.longBreakInterval === 0;
+        const nextSessionType = isLongBreak ? 'longBreak' : 'shortBreak';
+
+        if (completedSessionType !== 'pomodoro') {
+            router.push('/dashboard');
+        } else {
+          // After a pomodoro, we might show a suggestion, then move to a break.
+          // The logic to start the next session is handled in `handleStartNextSession`
+        }
+    }, [activeTaskId, setTaskStatus, router, settings.longBreakInterval]),
   });
 
   // This effect runs only once on the client to set the mounted state.
@@ -85,7 +86,8 @@ export default function TimerPage() {
         localStorage.removeItem('startTimer');
       }
     }
-  }, [isMounted, startTimer]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMounted]);
 
   // This effect synchronizes settings changes to localStorage.
   useEffect(() => {
@@ -97,6 +99,10 @@ export default function TimerPage() {
   const handleStartNextSession = (nextSession: SessionType) => {
     setSessionType(nextSession);
     setShowAiSuggestion(false);
+    // After setting the next session, we should start the timer for it
+    // But let's let the user do that manually from the timer interface.
+    // The timer will reset to the new duration automatically.
+    router.push('/timer');
   };
 
   const activeTask = useMemo(() => tasks.find(t => t.id === activeTaskId), [tasks, activeTaskId]);

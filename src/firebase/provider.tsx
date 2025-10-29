@@ -67,9 +67,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     userError: null,
   });
 
-  // Use a ref to hold the stable context value
-  const contextValueRef = useRef<FirebaseContextState | null>(null);
-
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
     if (!auth) {
@@ -90,10 +87,11 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     return () => unsubscribe();
   }, [auth]);
 
-  // Create the context value only once, and update the user state within it.
-  if (!contextValueRef.current) {
+  // Create a stable context value that doesn't change on re-renders.
+  // The user state is updated, but the object reference remains the same.
+  const contextValue = useMemo(() => {
     const servicesAvailable = !!(firebaseApp && firestore && auth);
-    contextValueRef.current = {
+    return {
       areServicesAvailable: servicesAvailable,
       firebaseApp: servicesAvailable ? firebaseApp : null,
       firestore: servicesAvailable ? firestore : null,
@@ -102,15 +100,10 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
     };
-  }
-
-  // Update the user-related fields on the stable context object
-  contextValueRef.current.user = userAuthState.user;
-  contextValueRef.current.isUserLoading = userAuthState.isUserLoading;
-  contextValueRef.current.userError = userAuthState.userError;
+  }, [firebaseApp, firestore, auth, userAuthState.user, userAuthState.isUserLoading, userAuthState.userError]);
 
   return (
-    <FirebaseContext.Provider value={contextValueRef.current}>
+    <FirebaseContext.Provider value={contextValue}>
       <FirebaseErrorListener />
       {children}
     </FirebaseContext.Provider>
