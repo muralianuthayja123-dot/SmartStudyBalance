@@ -20,7 +20,7 @@ import { useFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { Badge } from '@/components/ui/badge';
 
 export default function AppLayout({
   children,
@@ -167,9 +167,7 @@ export default function AppLayout({
             </div>
           </header>
           <main className="p-4 md:p-8">
-            <FirebaseClientProvider>
-                {children}
-            </FirebaseClientProvider>
+            {children}
           </main>
         </div>
       </div>
