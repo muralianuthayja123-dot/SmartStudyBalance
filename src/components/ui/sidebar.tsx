@@ -571,26 +571,28 @@ const SidebarMenuButton = React.forwardRef<
     if (!tooltip || isMobile) {
       return button
     }
-    
-    let tooltipContentProps: React.ComponentProps<typeof TooltipContent> = {
-      side: "right",
-      align: "center",
-    };
-    
-    if (typeof tooltip === 'object') {
-        tooltipContentProps = {...tooltipContentProps, ...tooltip}
-    } else {
-        tooltipContentProps.children = tooltip;
+
+    if (state === "collapsed") {
+       let tooltipContentProps: React.ComponentProps<typeof TooltipContent> = {
+        side: "right",
+        align: "center",
+      };
+      
+      if (typeof tooltip === 'object') {
+          tooltipContentProps = {...tooltipContentProps, ...tooltip}
+      } else {
+          tooltipContentProps.children = tooltip;
+      }
+
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipContent {...tooltipContentProps} />
+        </Tooltip>
+      )
     }
 
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent {...tooltipContentProps} className={cn(state === "expanded" ? "hidden" : "block")}>
-          {tooltipContentProps.children}
-        </TooltipContent>
-      </Tooltip>
-    )
+    return button
   }
 )
 SidebarMenuButton.displayName = "SidebarMenuButton"
