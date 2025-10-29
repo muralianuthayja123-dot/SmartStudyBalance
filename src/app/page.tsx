@@ -11,9 +11,17 @@ export default function Home() {
   useEffect(() => {
     // Wait until firebase auth has determined if a user is logged in
     if (!isUserLoading) {
-       router.replace('/dashboard');
+      if (user) {
+        router.replace('/dashboard');
+      } else {
+        router.replace('/login');
+      }
     }
   }, [router, user, isUserLoading]);
 
-  return null; // Or a global loading spinner
+  return (
+    <div className="flex h-screen w-full items-center justify-center">
+      <div className="text-lg">Loading...</div>
+    </div>
+  );
 }

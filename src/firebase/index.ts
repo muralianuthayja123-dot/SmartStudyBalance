@@ -2,7 +2,7 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth, signInAnonymously, Auth } from 'firebase/auth';
+import { getAuth, Auth } from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
 
 let firebaseApp: FirebaseApp;
@@ -26,12 +26,6 @@ function initializeFirebaseSingleton() {
     
     auth = getAuth(firebaseApp);
     firestore = getFirestore(firebaseApp);
-
-    if (!auth.currentUser) {
-      signInAnonymously(auth).catch(error => {
-        console.error("Anonymous sign-in failed", error);
-      });
-    }
 
   } else {
     firebaseApp = getApp();

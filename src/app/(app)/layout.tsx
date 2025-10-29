@@ -13,9 +13,11 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { BookCheck, LayoutDashboard, ListTodo, PieChart, Settings, User, Timer } from 'lucide-react';
+import { BookCheck, LayoutDashboard, ListTodo, PieChart, Settings, User, Timer, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useFirebase } from '@/firebase';
+import { useRouter } from 'next/navigation';
 
 export default function AppLayout({
   children,
@@ -24,6 +26,35 @@ export default function AppLayout({
 }) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
+  const { user, isUserLoading, auth } = useFirebase();
+  const router = useRouter();
+
+  React.useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleLogout = () => {
+    if (auth) {
+      auth.signOut().then(() => {
+        // Clear any local storage data on logout
+        localStorage.removeItem('timerSettings');
+        localStorage.removeItem('sessionLog');
+        localStorage.removeItem('activeTaskId');
+        router.push('/login');
+      });
+    }
+  };
+
+  if (isUserLoading || !user) {
+    // You can render a loading skeleton here
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div>Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
@@ -104,9 +135,15 @@ export default function AppLayout({
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Profile">
-                  <User />
-                  <span>Your Profile</span>
+                <div className="group/menu-item relative flex items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm text-sidebar-foreground">
+                    <User />
+                    <span className="truncate">{user?.email ?? 'Profile'}</span>
+                </div>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                 <SidebarMenuButton onClick={handleLogout} tooltip="Log Out">
+                    <LogOut />
+                    <span>Log Out</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -119,10 +156,7 @@ export default function AppLayout({
               <BookCheck className="h-6 w-6 text-primary" />
             </div>
             <div className="ml-auto">
-              <Button variant="ghost" size="icon">
-                <User />
-                <span className="sr-only">Profile</span>
-              </Button>
+               <span className="text-sm font-medium">{user.email}</span>
             </div>
           </header>
           <main className="p-4 md:p-8">
