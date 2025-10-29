@@ -8,7 +8,7 @@ import { TaskPlanner } from '@/components/task-planner';
 import { AiTaskSuggestion } from '@/components/ai-task-suggestion';
 import { useFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle2, Lightbulb, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, Lightbulb, AlertTriangle, SkipForwardIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { isBefore, parseISO, isToday } from 'date-fns';
@@ -19,7 +19,7 @@ export default function DashboardPage() {
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
 
-  const { overdueTasks, upcomingTasks, completedTasksToday } = useMemo(() => {
+  const { overdueTasks, upcomingTasks, completedTasksToday, skippedTasks } = useMemo(() => {
     const now = new Date();
     const pending = tasks.filter(t => t.status === 'pending');
     
@@ -32,6 +32,7 @@ export default function DashboardPage() {
         const completionDate = (t.completedAt as any).toDate ? (t.completedAt as any).toDate() : new Date((t.completedAt as any).seconds * 1000);
         return isToday(completionDate);
       }),
+      skippedTasks: tasks.filter(t => t.status === 'skipped'),
     }
   }, [tasks]);
 
@@ -97,6 +98,33 @@ export default function DashboardPage() {
       </div>
 
       <div className="space-y-6 lg:col-span-1">
+        <div className="grid grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-headline flex items-center gap-2 text-destructive">
+                  <AlertTriangle className="h-6 w-6" />
+                  Overdue
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-4xl font-bold">{overdueTasks.length}</div>
+                 <p className="text-xs text-muted-foreground">tasks need attention</p>
+              </CardContent>
+            </Card>
+             <Card>
+              <CardHeader>
+                <CardTitle className="font-headline flex items-center gap-2 text-yellow-500">
+                  <SkipForwardIcon className="h-6 w-6" />
+                  Skipped
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-4xl font-bold">{skippedTasks.length}</div>
+                <p className="text-xs text-muted-foreground">tasks postponed</p>
+              </CardContent>
+            </Card>
+        </div>
+
         <Card>
           <CardHeader>
             <CardTitle className="font-headline flex items-center gap-2">

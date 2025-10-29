@@ -23,7 +23,12 @@ export default function TimerPage() {
     // Load settings from localStorage
     const storedSettings = localStorage.getItem('timerSettings');
     if (storedSettings) {
-      setSettings(JSON.parse(storedSettings));
+      try {
+        setSettings(JSON.parse(storedSettings));
+      } catch (e) {
+        console.error("Failed to parse timer settings:", e);
+        setSettings(DEFAULT_TIMER_SETTINGS);
+      }
     }
     
     // Load active task from localStorage
@@ -35,7 +40,11 @@ export default function TimerPage() {
     // Listen for storage changes to sync settings
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'timerSettings' && event.newValue) {
-        setSettings(JSON.parse(event.newValue));
+        try {
+            setSettings(JSON.parse(event.newValue));
+        } catch (e) {
+            console.error("Failed to parse incoming timer settings:", e);
+        }
       }
     };
     window.addEventListener('storage', handleStorageChange);
