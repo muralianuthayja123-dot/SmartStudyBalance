@@ -37,6 +37,7 @@ export default function DashboardPage() {
       upcomingTasks: pending.filter(t => !t.deadline || !isBefore(parseISO(t.deadline), now)),
       completedTasksToday: tasks.filter(t => {
         if (t.status !== 'completed' || !t.completedAt) return false;
+        // Firebase Timestamps need to be converted to JS Dates
         const completionDate = (t.completedAt as any).toDate ? (t.completedAt as any).toDate() : new Date((t.completedAt as any).seconds * 1000);
         return isToday(completionDate);
       }),
@@ -48,8 +49,10 @@ export default function DashboardPage() {
   }
   
   const handleStartTask = (task: Task) => {
-    localStorage.setItem('activeTaskId', task.id);
-    localStorage.setItem('startTimer', 'true');
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('activeTaskId', task.id);
+      localStorage.setItem('startTimer', 'true');
+    }
     router.push('/timer');
   };
   

@@ -57,26 +57,28 @@ export default function TimerPage() {
         if (activeTaskId) {
           setTaskStatus(activeTaskId, 'completed');
           // Log session to localStorage
-          const today = new Date().toDateString();
-          const storedLog = localStorage.getItem('sessionLog');
-          let sessionLog = storedLog ? JSON.parse(storedLog) : [];
-          const todayLogIndex = sessionLog.findIndex((l: any) => l.date === today);
+          if (typeof window !== 'undefined') {
+            const today = new Date().toDateString();
+            const storedLog = localStorage.getItem('sessionLog');
+            let sessionLog = storedLog ? JSON.parse(storedLog) : [];
+            const todayLogIndex = sessionLog.findIndex((l: any) => l.date === today);
 
-          const completedTaskIds = [activeTaskId];
+            const completedTaskIds = [activeTaskId];
 
-          if (todayLogIndex > -1) {
-            let updatedLog = { ...sessionLog[todayLogIndex] };
-            updatedLog.count += 1;
-            const existingTasks = Array.isArray(updatedLog.tasksCompleted) ? updatedLog.tasksCompleted : [];
-            updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
-            sessionLog[todayLogIndex] = updatedLog;
-          } else {
-            sessionLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
+            if (todayLogIndex > -1) {
+              let updatedLog = { ...sessionLog[todayLogIndex] };
+              updatedLog.count += 1;
+              const existingTasks = Array.isArray(updatedLog.tasksCompleted) ? updatedLog.tasksCompleted : [];
+              updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
+              sessionLog[todayLogIndex] = updatedLog;
+            } else {
+              sessionLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
+            }
+            localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
+            
+            setActiveTaskId(null);
+            localStorage.removeItem('activeTaskId');
           }
-          localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
-          
-          setActiveTaskId(null);
-          localStorage.removeItem('activeTaskId');
         }
         setShowAiSuggestion(true);
       }
