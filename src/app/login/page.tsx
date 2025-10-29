@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -47,9 +47,16 @@ const signupSchema = z.object({
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
-  const { auth } = useFirebase();
+  const { auth, user, isUserLoading } = useFirebase();
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Only redirect if auth is fully loaded and user is determined
+    if (!isUserLoading && user) {
+      router.replace('/dashboard');
+    }
+  }, [user, isUserLoading, router]);
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -109,6 +116,20 @@ export default function LoginPage() {
       setIsLoading(false);
     }
   };
+
+  if (isUserLoading || user) {
+    // Render a loading state or nothing while checking auth and redirecting
+    return (
+       <div className="flex h-screen w-full flex-col items-center justify-center bg-primary/10">
+        <div className="flex items-center gap-4 animate-pulse">
+            <BookCheck className="h-12 w-12 text-primary" />
+            <h1 className="font-headline text-5xl font-semibold text-primary">
+              SmartStudyBalance
+            </h1>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
