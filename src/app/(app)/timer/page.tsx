@@ -61,7 +61,7 @@ export default function TimerPage() {
         router.push('/dashboard');
       }
       setSessionType(nextSession);
-    }, [settings.longBreakInterval, activeTaskId, setTaskStatus, router, setSessionType]),
+    }, [settings.longBreakInterval, activeTaskId, setTaskStatus, router]),
   });
 
   // This effect runs only once on the client to set the mounted state.
