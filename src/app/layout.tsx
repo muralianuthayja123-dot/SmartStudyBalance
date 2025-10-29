@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import { FirebaseClientProvider } from '@/firebase';
 import { ThemeProvider } from '@/components/theme-provider';
+import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
   title: 'SmartStudyBalance',
@@ -33,8 +33,8 @@ export default function RootLayout({
         >
           <FirebaseClientProvider>
             {children}
-            <Toaster />
           </FirebaseClientProvider>
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

@@ -15,22 +15,15 @@ export default function AnalyticsPage() {
   const [sessionLog, setSessionLog] = useState<SessionLog[]>([]);
   const { user, isUserLoading } = useFirebase();
   const { tasks } = useTasks(user?.uid);
-  const [isMounted, setIsMounted] = useState(false);
-
+  
   useEffect(() => {
-    setIsMounted(true);
+    const storedSessionLog = localStorage.getItem('sessionLog');
+    if (storedSessionLog) {
+      setSessionLog(JSON.parse(storedSessionLog));
+    }
   }, []);
 
-  useEffect(() => {
-    if (isMounted) {
-      const storedSessionLog = localStorage.getItem('sessionLog');
-      if (storedSessionLog) {
-        setSessionLog(JSON.parse(storedSessionLog));
-      }
-    }
-  }, [isMounted]);
-
-  if (!isMounted || isUserLoading) {
+  if (isUserLoading) {
     return <div>Loading...</div>; // Or a skeleton loader
   }
   

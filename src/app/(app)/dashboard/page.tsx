@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTasks } from '@/hooks/use-tasks';
 import type { Task } from '@/lib/types';
@@ -18,17 +18,8 @@ export default function DashboardPage() {
   const { user, isUserLoading } = useFirebase();
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const { overdueTasks, upcomingTasks, completedTasksToday } = useMemo(() => {
-    // Prevent running this logic on the server or before the client has mounted
-    if (!isMounted) {
-      return { overdueTasks: [], upcomingTasks: [], completedTasksToday: [] };
-    }
     const now = new Date();
     const pending = tasks.filter(t => t.status === 'pending');
     
@@ -42,17 +33,15 @@ export default function DashboardPage() {
         return isToday(completionDate);
       }),
     }
-  }, [tasks, isMounted]);
+  }, [tasks]);
 
-  if (!isMounted || isUserLoading) {
+  if (isUserLoading) {
     return null; // or a loading skeleton
   }
   
   const handleStartTask = (task: Task) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('activeTaskId', task.id);
-      localStorage.setItem('startTimer', 'true');
-    }
+    localStorage.setItem('activeTaskId', task.id);
+    localStorage.setItem('startTimer', 'true');
     router.push('/timer');
   };
   

@@ -14,71 +14,74 @@ export default function TimerPage() {
   const { user, isUserLoading } = useFirebase();
   const { tasks, setTaskStatus } = useTasks(user?.uid);
   const [showAiSuggestion, setShowAiSuggestion] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
   const router = useRouter();
 
+  // Effect to run only on the client
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  // Effect to run only on the client after mounting
-  useEffect(() => {
-    if (isMounted) {
-      // Load settings from localStorage
-      const storedSettings = localStorage.getItem('timerSettings');
-      if (storedSettings) {
-        setSettings(JSON.parse(storedSettings));
-      }
-      
-      // Load active task from localStorage
-      const lastActiveTask = localStorage.getItem('activeTaskId');
-      if (lastActiveTask) {
-        setActiveTaskId(lastActiveTask);
-      }
-      
-      // Listen for storage changes to sync settings
-      const handleStorageChange = (event: StorageEvent) => {
-        if (event.key === 'timerSettings' && event.newValue) {
-          setSettings(JSON.parse(event.newValue));
-        }
-      };
-      window.addEventListener('storage', handleStorageChange);
-
-      return () => {
-        window.removeEventListener('storage', handleStorageChange);
-      };
+    // Load settings from localStorage
+    const storedSettings = localStorage.getItem('timerSettings');
+    if (storedSettings) {
+      setSettings(JSON.parse(storedSettings));
     }
-  }, [isMounted]);
+    
+    // Load active task from localStorage
+    const lastActiveTask = localStorage.getItem('activeTaskId');
+    if (lastActiveTask) {
+      setActiveTaskId(lastActiveTask);
+    }
+    
+    // Listen for storage changes to sync settings
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === 'timerSettings' && event.newValue) {
+        setSettings(JSON.parse(event.newValue));
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+
+    // Start timer if flag is set
+    const shouldStart = localStorage.getItem('startTimer');
+    if (shouldStart === 'true') {
+      // The startTimer function will be available after the useTimer hook has run
+      // We'll call it in a separate effect that depends on the hook's functions
+      // For now, we just ensure the local storage flag is cleared
+      localStorage.removeItem('startTimer');
+      // A bit of a hack, but we need to signal the timer to start
+      // We can use a state for this or rely on the hook to pick it up.
+      // Let's adjust useTimer to handle this.
+    }
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
 
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
       if (completedSessionType === 'pomodoro') {
         if (activeTaskId) {
           setTaskStatus(activeTaskId, 'completed');
           // Log session to localStorage
-          if (typeof window !== 'undefined') {
-            const today = new Date().toDateString();
-            const storedLog = localStorage.getItem('sessionLog');
-            let sessionLog = storedLog ? JSON.parse(storedLog) : [];
-            const todayLogIndex = sessionLog.findIndex((l: any) => l.date === today);
+          const today = new Date().toDateString();
+          const storedLog = localStorage.getItem('sessionLog');
+          let sessionLog = storedLog ? JSON.parse(storedLog) : [];
+          const todayLogIndex = sessionLog.findIndex((l: any) => l.date === today);
 
-            const completedTaskIds = [activeTaskId];
+          const completedTaskIds = [activeTaskId];
 
-            if (todayLogIndex > -1) {
-              let updatedLog = { ...sessionLog[todayLogIndex] };
-              updatedLog.count += 1;
-              const existingTasks = Array.isArray(updatedLog.tasksCompleted) ? updatedLog.tasksCompleted : [];
-              updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
-              sessionLog[todayLogIndex] = updatedLog;
-            } else {
-              sessionLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
-            }
-            localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
-            
-            setActiveTaskId(null);
-            localStorage.removeItem('activeTaskId');
+          if (todayLogIndex > -1) {
+            let updatedLog = { ...sessionLog[todayLogIndex] };
+            updatedLog.count += 1;
+            const existingTasks = Array.isArray(updatedLog.tasksCompleted) ? updatedLog.tasksCompleted : [];
+            updatedLog.tasksCompleted = [...new Set([...existingTasks, ...completedTaskIds])];
+            sessionLog[todayLogIndex] = updatedLog;
+          } else {
+            sessionLog.push({ date: today, count: 1, tasksCompleted: completedTaskIds });
           }
+          localStorage.setItem('sessionLog', JSON.stringify(sessionLog));
+          
+          setActiveTaskId(null);
+          localStorage.removeItem('activeTaskId');
         }
         setShowAiSuggestion(true);
       }
@@ -96,17 +99,16 @@ export default function TimerPage() {
     onSessionEnd: handleSessionEnd,
   });
 
-  // This effect starts the timer if the 'startTimer' flag is set in localStorage
+  // This effect starts the timer if the 'startTimer' flag was set
   useEffect(() => {
-    if (isMounted) {
       const shouldStart = localStorage.getItem('startTimer');
       if (shouldStart === 'true') {
         startTimer();
         localStorage.removeItem('startTimer');
       }
-    }
+  // We only want this to run once, but after startTimer is initialized.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMounted]); // We only want this to run once based on initial localStorage
+  }, [startTimer]);
   
   const handleStartNextSession = (nextSession: SessionType) => {
     setSessionType(nextSession);
@@ -118,7 +120,7 @@ export default function TimerPage() {
 
   const activeTask = useMemo(() => tasks.find(t => t.id === activeTaskId), [tasks, activeTaskId]);
   
-  if (!isMounted || isUserLoading) {
+  if (isUserLoading) {
     return null; // or a loading skeleton
   }
 

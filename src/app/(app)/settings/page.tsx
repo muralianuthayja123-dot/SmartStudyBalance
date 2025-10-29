@@ -7,40 +7,27 @@ import { DEFAULT_TIMER_SETTINGS } from '@/lib/constants';
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
-  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (isMounted) {
-      const storedSettings = localStorage.getItem('timerSettings');
-      if (storedSettings) {
-        try {
-          setSettings(JSON.parse(storedSettings));
-        } catch (error) {
-          console.error("Failed to parse timer settings from localStorage", error);
-        }
+    const storedSettings = localStorage.getItem('timerSettings');
+    if (storedSettings) {
+      try {
+        setSettings(JSON.parse(storedSettings));
+      } catch (error) {
+        console.error("Failed to parse timer settings from localStorage", error);
       }
     }
-  }, [isMounted]);
+  }, []);
 
   const handleSettingsChange = (newSettings: TimerSettings) => {
     setSettings(newSettings);
-    if (isMounted) {
-      localStorage.setItem('timerSettings', JSON.stringify(newSettings));
-       // Dispatch a storage event to notify other tabs/windows
-      window.dispatchEvent(new StorageEvent('storage', {
-        key: 'timerSettings',
-        newValue: JSON.stringify(newSettings),
-      }));
-    }
+    localStorage.setItem('timerSettings', JSON.stringify(newSettings));
+     // Dispatch a storage event to notify other tabs/windows
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'timerSettings',
+      newValue: JSON.stringify(newSettings),
+    }));
   };
-
-  if (!isMounted) {
-    return null; // or a loading skeleton
-  }
 
   return (
     <div className="max-w-2xl mx-auto">
