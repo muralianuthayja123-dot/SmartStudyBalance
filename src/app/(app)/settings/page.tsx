@@ -1,32 +1,15 @@
 'use client';
-import { useState, useEffect } from 'react';
 import { SettingsDialog } from '@/components/settings-dialog';
-import { DEFAULT_TIMER_SETTINGS } from '@/lib/constants';
 import type { TimerSettings } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DEFAULT_TIMER_SETTINGS } from '@/lib/constants';
 
-export default function SettingsPage() {
-  const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
-  const [isMounted, setIsMounted] = useState(false);
+type SettingsPageProps = {
+  settings?: TimerSettings;
+  onSettingsChange?: (settings: TimerSettings) => void;
+}
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (isMounted) {
-      const storedSettings = localStorage.getItem('timerSettings');
-      if (storedSettings) {
-        setSettings(JSON.parse(storedSettings));
-      }
-    }
-  }, [isMounted]);
-
-  useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem('timerSettings', JSON.stringify(settings));
-    }
-  }, [settings, isMounted]);
+export default function SettingsPage({ settings = DEFAULT_TIMER_SETTINGS, onSettingsChange = () => {} }: SettingsPageProps) {
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -42,9 +25,7 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <SettingsDialog settings={settings} onSettingsChange={setSettings}>
-            {/* The dialog is now controlled from within the component */}
-          </SettingsDialog>
+          <SettingsDialog settings={settings} onSettingsChange={onSettingsChange} />
         </CardContent>
       </Card>
     </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTasks } from '@/hooks/use-tasks';
 import type { Task } from '@/lib/types';
@@ -8,23 +8,16 @@ import { TaskPlanner } from '@/components/task-planner';
 import { AiTaskSuggestion } from '@/components/ai-task-suggestion';
 import { useFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle2, AlertTriangle, Lightbulb } from 'lucide-react';
+import { CheckCircle2, Lightbulb, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { isBefore, parseISO } from 'date-fns';
-import { OverdueTasksDialog } from '@/components/overdue-tasks-dialog';
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isUserLoading } = useFirebase();
   const { tasks, addTask, updateTask, deleteTask, setTaskStatus, bulkUpdateTasks } = useTasks(user?.uid);
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
-  const [showOverdueDialog, setShowOverdueDialog] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
-  
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const { overdueTasks, upcomingTasks, completedTasksToday } = useMemo(() => {
     const now = new Date();
@@ -37,14 +30,7 @@ export default function DashboardPage() {
     }
   }, [tasks]);
 
-  useEffect(() => {
-    if (isMounted && overdueTasks.length > 0) {
-      setShowOverdueDialog(true);
-    }
-  }, [isMounted, overdueTasks.length]);
-
-
-  if (!isMounted || isUserLoading) {
+  if (isUserLoading) {
     return null; // or a loading skeleton
   }
   
@@ -73,14 +59,23 @@ export default function DashboardPage() {
                     <Lightbulb className="mr-2 h-4 w-4" />
                     Generate a New Schedule
                 </Button>
-                 {overdueTasks.length > 0 && (
-                  <Button variant="destructive" onClick={() => setShowOverdueDialog(true)}>
-                    <AlertTriangle className="mr-2 h-4 w-4" />
-                    View Overdue Tasks ({overdueTasks.length})
-                  </Button>
-                )}
             </CardContent>
         </Card>
+
+        {overdueTasks.length > 0 && (
+          <TaskPlanner
+            tasks={overdueTasks}
+            onAddTask={addTask}
+            onUpdateTask={updateTask}
+            onDeleteTask={deleteTask}
+            onSetTaskStatus={setTaskStatus}
+            onStartTask={handleStartTask}
+            isCompact={false}
+            title="Overdue Tasks"
+            description="These tasks have passed their deadline. It's best to address them as soon as possible."
+            cardClassName="border-destructive"
+          />
+        )}
         
          <TaskPlanner
           tasks={upcomingTasks}
@@ -90,7 +85,7 @@ export default function DashboardPage() {
           onSetTaskStatus={setTaskStatus}
           onStartTask={handleStartTask}
           isCompact={false}
-          title="Upcoming Events"
+          title="Upcoming Tasks"
           description="Your AI-prioritized list of upcoming tasks. Select a task to begin."
         />
       </div>
@@ -136,16 +131,6 @@ export default function DashboardPage() {
         tasks={tasks}
         onStartTask={handleStartTask}
         onTasksPrioritized={handleTasksPrioritized}
-      />
-      <OverdueTasksDialog
-        open={showOverdueDialog}
-        onOpenChange={setShowOverdueDialog}
-        tasks={overdueTasks}
-        onAddTask={addTask}
-        onUpdateTask={updateTask}
-        onDeleteTask={deleteTask}
-        onSetTaskStatus={setTaskStatus}
-        onStartTask={handleStartTask}
       />
     </div>
   );

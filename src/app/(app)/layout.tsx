@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   SidebarProvider,
   Sidebar,
@@ -15,6 +16,8 @@ import { Button } from '@/components/ui/button';
 import { BookCheck, LayoutDashboard, ListTodo, PieChart, Settings, User, Timer } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { TimerSettings } from '@/lib/types';
+import { DEFAULT_TIMER_SETTINGS } from '@/lib/constants';
 
 export default function AppLayout({
   children,
@@ -23,6 +26,22 @@ export default function AppLayout({
 }) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
+  const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+    const storedSettings = localStorage.getItem('timerSettings');
+    if (storedSettings) {
+      setSettings(JSON.parse(storedSettings));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isMounted) {
+      localStorage.setItem('timerSettings', JSON.stringify(settings));
+    }
+  }, [settings, isMounted]);
 
   return (
     <SidebarProvider>
@@ -32,7 +51,7 @@ export default function AppLayout({
             <div className="flex items-center gap-2 p-2">
               <BookCheck className="h-6 w-6 text-primary" />
               <h1 className="font-headline text-xl font-semibold group-data-[collapsible=icon]:hidden">
-                SmartStudy
+                SmartStudyBalance
               </h1>
             </div>
           </SidebarHeader>
@@ -124,7 +143,15 @@ export default function AppLayout({
               </Button>
             </div>
           </header>
-          <main className="p-4 md:p-8">{children}</main>
+          <main className="p-4 md:p-8">
+            {React.Children.map(children, child => {
+              if (React.isValidElement(child)) {
+                // @ts-ignore
+                return React.cloneElement(child, { settings, onSettingsChange: setSettings });
+              }
+              return child;
+            })}
+          </main>
         </div>
       </div>
     </SidebarProvider>

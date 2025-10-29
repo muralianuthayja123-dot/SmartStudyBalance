@@ -30,6 +30,7 @@ type TaskPlannerProps = {
   isCompact?: boolean;
   title?: string;
   description?: string;
+  cardClassName?: string;
 };
 
 export function TaskPlanner({
@@ -41,7 +42,8 @@ export function TaskPlanner({
   onStartTask,
   isCompact = false,
   title,
-  description
+  description,
+  cardClassName
 }: TaskPlannerProps) {
   const [newTaskText, setNewTaskText] = useState('');
   const [newTaskDeadline, setNewTaskDeadline] = useState<Date | undefined>();
@@ -129,15 +131,17 @@ export function TaskPlanner({
     }
   }, [editingTaskId]);
 
-  const cardTitle = title || (isCompact ? "Upcoming Tasks" : "Task Schedule");
-  const cardDescription = description || (isCompact ? "Your next few tasks." : "Your AI-prioritized task list.");
+  const cardTitle = title ?? (isCompact ? "Upcoming Tasks" : "Task Schedule");
+  const cardDescription = description ?? (isCompact ? "Your next few tasks." : "Your AI-prioritized task list.");
 
   return (
-    <Card className={cn("flex flex-col", isCompact ? "max-h-[400px]" : "h-full max-h-[calc(100vh-200px)]")}>
-      <CardHeader>
-        <CardTitle className="font-headline">{cardTitle}</CardTitle>
-        <CardDescription>{cardDescription}</CardDescription>
-      </CardHeader>
+    <Card className={cn("flex flex-col", isCompact ? "max-h-[400px]" : "h-full max-h-[calc(100vh-200px)]", cardClassName)}>
+      {(cardTitle || cardDescription) && (
+        <CardHeader>
+          {cardTitle && <CardTitle className="font-headline">{cardTitle}</CardTitle>}
+          {cardDescription && <CardDescription>{cardDescription}</CardDescription>}
+        </CardHeader>
+      )}
       <CardContent className="flex flex-1 flex-col overflow-hidden">
         <ScrollArea className="flex-grow pr-4 -mr-4">
           <div className="space-y-1">
@@ -248,7 +252,7 @@ export function TaskPlanner({
             </div>
           </div>
         )}
-        {isCompact && (
+        {isCompact && tasks.length > 0 && (
            <div className="mt-4 pt-4 border-t">
               <Button asChild className="w-full">
                 <Link href="/tasks">Manage All Tasks</Link>
