@@ -137,7 +137,7 @@ export default function AppLayout({
               <SidebarMenuItem>
                 <div className="group/menu-item relative flex items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm text-sidebar-foreground">
                     <User />
-                    <span className="truncate">{user?.email ?? 'Profile'}</span>
+                    <span className="truncate">{user?.displayName ?? user?.email ?? 'Profile'}</span>
                 </div>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -156,7 +156,7 @@ export default function AppLayout({
               <BookCheck className="h-6 w-6 text-primary" />
             </div>
             <div className="ml-auto">
-               <span className="text-sm font-medium">{user.email}</span>
+               <span className="text-sm font-medium">{user.displayName ?? user.email}</span>
             </div>
           </header>
           <main className="p-4 md:p-8">
