@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { BookCheck } from 'lucide-react';
@@ -8,20 +8,8 @@ import { BookCheck } from 'lucide-react';
 export default function Home() {
   const router = useRouter();
   const { user, isUserLoading } = useFirebase();
-  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
-    // Show splash for a minimum duration
-    const splashTimer = setTimeout(() => {
-      setShowSplash(false);
-    }, 2000); // 2 seconds
-
-    return () => clearTimeout(splashTimer);
-  }, []);
-
-  useEffect(() => {
-    if (showSplash) return;
-
     // Wait until firebase auth has determined if a user is logged in
     if (!isUserLoading) {
       if (user) {
@@ -30,7 +18,7 @@ export default function Home() {
         router.replace('/login');
       }
     }
-  }, [router, user, isUserLoading, showSplash]);
+  }, [router, user, isUserLoading]);
 
   return (
     <div className="flex h-screen w-full flex-col items-center justify-center bg-primary/10">
