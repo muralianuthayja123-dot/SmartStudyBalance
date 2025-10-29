@@ -11,15 +11,20 @@ export default function SettingsPage() {
 
   useEffect(() => {
     setIsMounted(true);
-    const storedSettings = localStorage.getItem('timerSettings');
-    if (storedSettings) {
-      try {
-        setSettings(JSON.parse(storedSettings));
-      } catch (error) {
-        console.error("Failed to parse timer settings from localStorage", error);
+  }, []);
+
+  useEffect(() => {
+    if (isMounted) {
+      const storedSettings = localStorage.getItem('timerSettings');
+      if (storedSettings) {
+        try {
+          setSettings(JSON.parse(storedSettings));
+        } catch (error) {
+          console.error("Failed to parse timer settings from localStorage", error);
+        }
       }
     }
-  }, []);
+  }, [isMounted]);
 
   const handleSettingsChange = (newSettings: TimerSettings) => {
     setSettings(newSettings);

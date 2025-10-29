@@ -19,33 +19,38 @@ export default function TimerPage() {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
   const router = useRouter();
 
-  // Effect to run only on the client after mounting
   useEffect(() => {
     setIsMounted(true);
-    // Load settings from localStorage
-    const storedSettings = localStorage.getItem('timerSettings');
-    if (storedSettings) {
-      setSettings(JSON.parse(storedSettings));
-    }
-    
-    // Load active task from localStorage
-    const lastActiveTask = localStorage.getItem('activeTaskId');
-    if (lastActiveTask) {
-      setActiveTaskId(lastActiveTask);
-    }
-    
-    // Listen for storage changes to sync settings
-    const handleStorageChange = (event: StorageEvent) => {
-      if (event.key === 'timerSettings' && event.newValue) {
-        setSettings(JSON.parse(event.newValue));
-      }
-    };
-    window.addEventListener('storage', handleStorageChange);
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
   }, []);
+
+  // Effect to run only on the client after mounting
+  useEffect(() => {
+    if (isMounted) {
+      // Load settings from localStorage
+      const storedSettings = localStorage.getItem('timerSettings');
+      if (storedSettings) {
+        setSettings(JSON.parse(storedSettings));
+      }
+      
+      // Load active task from localStorage
+      const lastActiveTask = localStorage.getItem('activeTaskId');
+      if (lastActiveTask) {
+        setActiveTaskId(lastActiveTask);
+      }
+      
+      // Listen for storage changes to sync settings
+      const handleStorageChange = (event: StorageEvent) => {
+        if (event.key === 'timerSettings' && event.newValue) {
+          setSettings(JSON.parse(event.newValue));
+        }
+      };
+      window.addEventListener('storage', handleStorageChange);
+
+      return () => {
+        window.removeEventListener('storage', handleStorageChange);
+      };
+    }
+  }, [isMounted]);
 
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
       if (completedSessionType === 'pomodoro') {
