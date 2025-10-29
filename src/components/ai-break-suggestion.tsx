@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { suggestBreak } from '@/ai/flows/ai-suggested-breaks';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { BrainCircuit, Zap } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
+import { Button } from './ui/button';
 
 type AiBreakSuggestionProps = {
   open: boolean;
@@ -87,6 +88,9 @@ export function AiBreakSuggestion({ open, onOpenChange, completedTasks, sessionD
             )}
           </div>
         </div>
+         <DialogFooter>
+          <Button onClick={() => onOpenChange(false)}>Start Break</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

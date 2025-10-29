@@ -18,10 +18,8 @@ export default function TimerPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const router = useRouter();
-  
-  const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
-    settings,
-    onSessionEnd: useCallback((completedSessionType: SessionType) => {
+
+  const onSessionEnd = useCallback((completedSessionType: SessionType) => {
       if (completedSessionType === 'pomodoro') {
         if (activeTaskId) {
           setTaskStatus(activeTaskId, 'completed');
@@ -49,19 +47,19 @@ export default function TimerPage() {
         }
         setShowAiSuggestion(true);
       }
-
-      const pomodorosToday = 0; // Simplified for dashboard
-      const isLongBreak = (pomodorosToday + 1) % settings.longBreakInterval === 0;
-
-      let nextSession: SessionType;
-      if (completedSessionType === 'pomodoro') {
-        nextSession = isLongBreak ? 'longBreak' : 'shortBreak';
-      } else {
-        nextSession = 'pomodoro';
+      
+      // We need to move to the next session type *after* handling the end of the current one.
+      // We will handle this in the AiBreakSuggestion or a similar component.
+      // For now, let's just go to the dashboard after a pomodoro.
+      if (completedSessionType !== 'pomodoro') {
         router.push('/dashboard');
       }
-      setSessionType(nextSession);
-    }, [settings.longBreakInterval, activeTaskId, setTaskStatus, router]),
+      
+  }, [activeTaskId, setTaskStatus, router]);
+  
+  const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
+    settings,
+    onSessionEnd,
   });
 
   // This effect runs only once on the client to set the mounted state.
@@ -95,6 +93,11 @@ export default function TimerPage() {
       localStorage.setItem('timerSettings', JSON.stringify(settings));
     }
   }, [settings, isMounted]);
+  
+  const handleStartNextSession = (nextSession: SessionType) => {
+    setSessionType(nextSession);
+    setShowAiSuggestion(false);
+  };
 
   const activeTask = useMemo(() => tasks.find(t => t.id === activeTaskId), [tasks, activeTaskId]);
   
@@ -104,6 +107,10 @@ export default function TimerPage() {
 
   const completedTasksText = tasks.filter(t => t.status === 'completed').map(t => t.text).join(', ') || 'No tasks completed yet.';
   
+  const pomodorosToday = 0; // Simplified for dashboard
+  const isLongBreak = (pomodorosToday + 1) % settings.longBreakInterval === 0;
+  const nextSessionType = isLongBreak ? 'longBreak' : 'shortBreak';
+
   return (
     <div className="flex flex-col items-center justify-center h-full -mt-8">
       <PomodoroTimer
@@ -119,7 +126,14 @@ export default function TimerPage() {
         />
       <AiBreakSuggestion
         open={showAiSuggestion}
-        onOpenChange={setShowAiSuggestion}
+        onOpenChange={(open) => {
+            if(!open) {
+                // If the user closes the dialog, default to starting the next break
+                handleStartNextSession(nextSessionType);
+            } else {
+                setShowAiSuggestion(open);
+            }
+        }}
         completedTasks={completedTasksText}
         sessionDuration={settings.pomodoro.toString()}
       />

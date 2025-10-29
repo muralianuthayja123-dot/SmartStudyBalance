@@ -14,6 +14,7 @@ export function useTimer({ settings, onSessionEnd }: UseTimerProps) {
   const [isRunning, setIsRunning] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // onSessionEnd is wrapped in useCallback in the parent, so this is stable
   useEffect(() => {
     if (isRunning) {
       intervalRef.current = setInterval(() => {
@@ -27,10 +28,8 @@ export function useTimer({ settings, onSessionEnd }: UseTimerProps) {
           return prevTime - 1;
         });
       }, 1000);
-    } else {
-      if (intervalRef.current) {
+    } else if (!isRunning && intervalRef.current) {
         clearInterval(intervalRef.current);
-      }
     }
     return () => {
       if (intervalRef.current) {
@@ -45,10 +44,13 @@ export function useTimer({ settings, onSessionEnd }: UseTimerProps) {
       setTime(settings[type] * 60);
   }, [sessionType, settings]);
 
-
   useEffect(() => {
-    resetTimer();
-  }, [settings, resetTimer]);
+    // This effect now correctly depends on `settings` and `sessionType`.
+    // The `resetTimer` function is stable due to its own useCallback.
+    if (!isRunning) {
+      setTime(settings[sessionType] * 60);
+    }
+  }, [settings, sessionType, isRunning]);
   
   const handleSessionTypeChange = useCallback((newSessionType: SessionType) => {
     setSessionType(newSessionType);
