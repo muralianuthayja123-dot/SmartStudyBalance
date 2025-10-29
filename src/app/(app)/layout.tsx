@@ -174,7 +174,7 @@ export default function AppLayout({
               <BookCheck className="h-6 w-6 text-primary" />
             </div>
             <div className="ml-auto">
-               <span className="text-sm font-medium">{user.displayName ?? user.email}</span>
+               <span className="text-sm font-medium">{user.displayName}</span>
             </div>
           </header>
           <main className="p-4 md:p-8">
