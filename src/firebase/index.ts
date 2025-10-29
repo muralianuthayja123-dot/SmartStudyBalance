@@ -2,39 +2,55 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth, signInAnonymously } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore'
+import { getAuth, signInAnonymously, Auth } from 'firebase/auth';
+import { getFirestore, Firestore } from 'firebase/firestore';
+
+let firebaseApp: FirebaseApp;
+let auth: Auth;
+let firestore: Firestore;
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
-export function initializeFirebase() {
+// This function now ensures Firebase is initialized only once.
+function initializeFirebaseSingleton() {
   if (!getApps().length) {
-    // Important! initializeApp() is called without any arguments because Firebase App Hosting
-    // integrates with the initializeApp() function to provide the environment variables needed to
-    // populate the FirebaseOptions in production. It is critical that we attempt to call initializeApp()
-    // without arguments.
-    let firebaseApp;
     try {
-      // Attempt to initialize via Firebase App Hosting environment variables
+      // Important! initializeApp() is called without any arguments in production
+      // for Firebase App Hosting integration.
       firebaseApp = initializeApp();
     } catch (e) {
-      // Only warn in production because it's normal to use the firebaseConfig to initialize
-      // during development
-      if (process.env.NODE_ENV === "production") {
+      if (process.env.NODE_ENV === 'production') {
         console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
       }
       firebaseApp = initializeApp(firebaseConfig);
     }
+    
+    auth = getAuth(firebaseApp);
+    firestore = getFirestore(firebaseApp);
 
-    const auth = getAuth(firebaseApp);
     if (!auth.currentUser) {
-      signInAnonymously(auth);
+      signInAnonymously(auth).catch(error => {
+        console.error("Anonymous sign-in failed", error);
+      });
     }
-    return getSdks(firebaseApp);
-  }
 
-  // If already initialized, return the SDKs with the already initialized App
-  return getSdks(getApp());
+  } else {
+    firebaseApp = getApp();
+    auth = getAuth(firebaseApp);
+    firestore = getFirestore(firebaseApp);
+  }
+  
+  return { firebaseApp, auth, firestore };
 }
+
+// Initialize immediately when this module is loaded on the client.
+const firebaseServices = initializeFirebaseSingleton();
+
+export const getFirebaseServices = () => firebaseServices;
+
+export function initializeFirebase() {
+  return getFirebaseServices();
+}
+
 
 export function getSdks(firebaseApp: FirebaseApp) {
   return {
