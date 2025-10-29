@@ -40,18 +40,6 @@ export default function TimerPage() {
     };
     window.addEventListener('storage', handleStorageChange);
 
-    // Start timer if flag is set
-    const shouldStart = localStorage.getItem('startTimer');
-    if (shouldStart === 'true') {
-      // The startTimer function will be available after the useTimer hook has run
-      // We'll call it in a separate effect that depends on the hook's functions
-      // For now, we just ensure the local storage flag is cleared
-      localStorage.removeItem('startTimer');
-      // A bit of a hack, but we need to signal the timer to start
-      // We can use a state for this or rely on the hook to pick it up.
-      // Let's adjust useTimer to handle this.
-    }
-
     return () => {
       window.removeEventListener('storage', handleStorageChange);
     };
@@ -103,8 +91,8 @@ export default function TimerPage() {
   useEffect(() => {
       const shouldStart = localStorage.getItem('startTimer');
       if (shouldStart === 'true') {
-        startTimer();
         localStorage.removeItem('startTimer');
+        startTimer();
       }
   // We only want this to run once, but after startTimer is initialized.
   // eslint-disable-next-line react-hooks/exhaustive-deps
