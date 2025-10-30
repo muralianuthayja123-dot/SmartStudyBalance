@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CheckCircle2, Lightbulb, AlertTriangle, SkipForwardIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { isBefore, parseISO, isToday } from 'date-fns';
+import { isBefore, parseISO, isToday, startOfDay } from 'date-fns';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -20,12 +20,12 @@ export default function DashboardPage() {
   const [showAiTaskSuggestion, setShowAiTaskSuggestion] = useState(false);
 
   const { overdueTasks, upcomingTasks, completedTasksToday, skippedTasks } = useMemo(() => {
-    const now = new Date();
+    const today = startOfDay(new Date());
     const pending = tasks.filter(t => t.status === 'pending');
     
     return {
-      overdueTasks: pending.filter(t => t.deadline && isBefore(parseISO(t.deadline), now)),
-      upcomingTasks: pending.filter(t => !t.deadline || !isBefore(parseISO(t.deadline), now)),
+      overdueTasks: pending.filter(t => t.deadline && isBefore(parseISO(t.deadline), today)),
+      upcomingTasks: pending.filter(t => !t.deadline || !isBefore(parseISO(t.deadline), today)),
       completedTasksToday: tasks.filter(t => {
         if (t.status !== 'completed' || !t.completedAt) return false;
         // Firebase Timestamps need to be converted to JS Dates
