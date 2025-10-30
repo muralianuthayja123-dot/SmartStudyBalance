@@ -13,7 +13,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { BookCheck, LayoutDashboard, ListTodo, PieChart, Settings, User, Timer, LogOut } from 'lucide-react';
+import { BookOpenCheck, LayoutDashboard, ListTodo, PieChart, Settings, User, Timer, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useFirebase } from '@/firebase';
@@ -65,7 +65,7 @@ export default function AppLayout({
         <Sidebar className="border-r">
           <SidebarHeader>
             <div className="flex items-center gap-2 p-2">
-              <BookCheck className="h-6 w-6 text-primary" />
+              <BookOpenCheck className="h-6 w-6 text-primary" />
               <h1 className="font-headline text-xl font-semibold group-data-[collapsible=icon]:hidden">
                 SmartStudyBalance
               </h1>
@@ -82,6 +82,18 @@ export default function AppLayout({
                   <Link href="/dashboard">
                     <LayoutDashboard />
                     <span>Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+               <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isActive('/overview')}
+                  tooltip="Overview"
+                >
+                  <Link href="/overview">
+                    <BookOpenCheck />
+                    <span>Overview</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -150,7 +162,7 @@ export default function AppLayout({
           <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
             <SidebarTrigger className="hidden md:flex" />
             <div className="md:hidden">
-              <BookCheck className="h-6 w-6 text-primary" />
+              <BookOpenCheck className="h-6 w-6 text-primary" />
             </div>
             <div className="ml-auto">
                <Popover>
