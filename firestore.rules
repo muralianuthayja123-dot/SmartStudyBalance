@@ -1,194 +1,157 @@
 /**
- * @fileoverview Firestore Security Rules for StudyWise application.
+ * @fileOverview Firestore Security Rules for StudyWise application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for data nested under
- * `/users/{userId}`, ensuring that only the authenticated user can access their
- * own data. The `/breakActivities` collection is publicly readable, but
- * write access is not defined in the current data model.
+ * This ruleset enforces a strict user-ownership model for user-specific data,
+ * while allowing public read access to break activities.  All user-specific data
+ * is nested under /users/{userId}, and access is granted only to the
+ * authenticated user with a matching ID.
  *
  * Data Structure:
- * - `/users/{userId}`: Stores user profiles.
- * - `/users/{userId}/tasks/{taskId}`: Stores tasks owned by a specific user.
- * - `/users/{userId}/pomodoroSessions/{pomodoroSessionId}`: Stores Pomodoro
- *   sessions related to user tasks.
- * - `/users/{userId}/notificationPreferences/{notificationPreferenceId}`: Stores
- *   notification preferences for each user.
- * - `/breakActivities/{breakActivityId}`: Stores globally available break
- *   activities.
+ * - /users/{userId}: Stores user profiles.
+ * - /users/{userId}/tasks/{taskId}: Stores tasks for each user.
+ * - /users/{userId}/pomodoroSessions/{pomodoroSessionId}: Stores Pomodoro sessions for each task.
+ * - /users/{userId}/notificationPreferences/{notificationPreferenceId}: Stores notification preferences for each user.
+ * - /breakActivities/{breakActivityId}: Stores globally available break activities.
  *
  * Key Security Decisions:
- * - User listing is implicitly disallowed.
- * - Read-only collections are explicitly marked as such.
- * - All write operations on user-owned data require authentication and
- *   ownership validation.
- * - Data type and schema validation are relaxed for prototyping but
- *   authorization-critical fields are validated for consistency.
+ * - User listing is disallowed.
+ * - Break activities are publicly readable.
+ * - Default security posture for ambiguous relationships is strict owner-only access.
+ *
+ * Denormalization for Authorization:
+ *  - The `userId` is used in the paths `/users/{userId}/tasks/{taskId}`, `/users/{userId}/pomodoroSessions/{pomodoroSessionId}`, and `/users/{userId}/notificationPreferences/{notificationPreferenceId}`
+ *   to authorize the current user.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profiles.
+     * @description Secure root access.
+     * @path /
+     * @allow (get) Authenticated user can read the root.
+     * @deny (create, update, delete) No one can write to the root.
+     * @principle Prevents unintended access to the root of the database.
+     */
+    match /{document=**} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    /**
+     * @description Allows an authenticated user to manage their own profile.
      * @path /users/{userId}
-     * @allow (create) - User with ID 'user123' can create their profile.
-     *   request.auth.uid == 'user123' && request.resource.data.id == 'user123'
-     * @allow (get, update, delete) - User with ID 'user123' can access/modify
-     *   their profile. request.auth.uid == 'user123' && resource.data.id == 'user123'
-     * @deny (create) - User with ID 'user456' tries to create a profile with
-     *   ID 'user123'. request.auth.uid == 'user456' &&
-     *   request.resource.data.id == 'user123'
-     * @deny (get, update, delete) - User with ID 'user456' tries to
-     *   access/modify user 'user123' profile. request.auth.uid == 'user456'
-     *   && resource.data.id == 'user123'
-     * @principle Enforces strict user ownership; only the authenticated user
-     *   can manage their own profile. Validates relational integrity between
-     *   the user ID in the path and the document.
+     * @allow (create) User with ID 'user123' can create their profile. `request.auth.uid == 'user123'`
+     * @allow (get) User with ID 'user123' can read their profile. `request.auth.uid == 'user123'`
+     * @allow (update) User with ID 'user123' can update their profile. `request.auth.uid == 'user123'`
+     * @allow (delete) User with ID 'user123' can delete their profile. `request.auth.uid == 'user123'`
+     * @deny (create) User with ID 'user456' cannot create a profile for 'user123'. `request.auth.uid != 'user123'`
+     * @deny (get) User with ID 'user456' cannot read the profile of 'user123'. `request.auth.uid != 'user123'`
+     * @deny (update) User with ID 'user456' cannot update the profile of 'user123'. `request.auth.uid != 'user123'`
+     * @deny (delete) User with ID 'user456' cannot delete the profile of 'user123'. `request.auth.uid != 'user123'`
+     * @principle Enforces user-ownership for profile data.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to tasks for each user.
+     * @description Allows an authenticated user to manage their own tasks.
      * @path /users/{userId}/tasks/{taskId}
-     * @allow (create) - User 'user123' can create a task under their ID.
-     *   request.auth.uid == 'user123' && request.resource.data.userId ==
-     *   'user123'
-     * @allow (get, update, delete) - User 'user123' can access/modify their
-     *   own task. request.auth.uid == 'user123' && resource.data.userId ==
-     *   'user123'
-     * @deny (create) - User 'user456' tries to create a task under user
-     *   'user123'. request.auth.uid == 'user456' &&
-     *   request.resource.data.userId == 'user123'
-     * @deny (get, update, delete) - User 'user456' tries to access/modify a
-     *   task under user 'user123'. request.auth.uid == 'user456' &&
-     *   resource.data.userId == 'user123'
-     * @principle Enforces user ownership of tasks, ensuring only the
-     *   authenticated user can manage their own tasks. Validates relational
-     *   integrity (userId in path matches userId in document).
+     * @allow (create) User with ID 'user123' can create a task. `request.auth.uid == 'user123'`
+     * @allow (get) User with ID 'user123' can read a task. `request.auth.uid == 'user123'`
+     * @allow (update) User with ID 'user123' can update a task. `request.auth.uid == 'user123'`
+     * @allow (delete) User with ID 'user123' can delete a task. `request.auth.uid == 'user123'`
+     * @deny (create) User with ID 'user456' cannot create a task for 'user123'. `request.auth.uid != 'user123'`
+     * @deny (get) User with ID 'user456' cannot read the task of 'user123'. `request.auth.uid != 'user123'`
+     * @deny (update) User with ID 'user456' cannot update the task of 'user123'. `request.auth.uid != 'user123'`
+     * @deny (delete) User with ID 'user456' cannot delete the task of 'user123'. `request.auth.uid != 'user123'`
+     * @principle Enforces user-ownership for task data.
      */
     match /users/{userId}/tasks/{taskId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
-      allow delete: if isExistingOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to Pomodoro sessions for each task.
+     * @description Allows an authenticated user to manage their own pomodoro sessions.
      * @path /users/{userId}/pomodoroSessions/{pomodoroSessionId}
-     * @allow (create) - User 'user123' can create a Pomodoro session under
-     *   their task. request.auth.uid == 'user123'
-     * @allow (get, update, delete) - User 'user123' can access/modify their
-     *   own Pomodoro session. request.auth.uid == 'user123'
-     * @deny (create) - User 'user456' tries to create a Pomodoro session under
-     *   user 'user123'. request.auth.uid == 'user456'
-     * @deny (get, update, delete) - User 'user456' tries to access/modify a
-     *   Pomodoro session under user 'user123'. request.auth.uid == 'user456'
-     * @principle Enforces user ownership of Pomodoro sessions, ensuring only
-     *   the authenticated user can manage sessions associated with their tasks.
+     * @allow (create) User with ID 'user123' can create a pomodoro session. `request.auth.uid == 'user123'`
+     * @allow (get) User with ID 'user123' can read a pomodoro session. `request.auth.uid == 'user123'`
+     * @allow (update) User with ID 'user123' can update a pomodoro session. `request.auth.uid == 'user123'`
+     * @allow (delete) User with ID 'user123' can delete a pomodoro session. `request.auth.uid == 'user123'`
+     * @deny (create) User with ID 'user456' cannot create a pomodoro session for 'user123'. `request.auth.uid != 'user123'`
+     * @deny (get) User with ID 'user456' cannot read the pomodoro session of 'user123'. `request.auth.uid != 'user123'`
+     * @deny (update) User with ID 'user456' cannot update the pomodoro session of 'user123'. `request.auth.uid != 'user123'`
+     * @deny (delete) User with ID 'user456' cannot delete the pomodoro session of 'user123'. `request.auth.uid != 'user123'`
+     * @principle Enforces user-ownership for pomodoro session data.
      */
     match /users/{userId}/pomodoroSessions/{pomodoroSessionId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
       allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to notification preferences for each user.
+     * @description Allows an authenticated user to manage their own notification preferences.
      * @path /users/{userId}/notificationPreferences/{notificationPreferenceId}
-     * @allow (create) - User 'user123' can create notification preferences
-     *   under their ID. request.auth.uid == 'user123' &&
-     *   request.resource.data.userId == 'user123'
-     * @allow (get, update, delete) - User 'user123' can access/modify their
-     *   own notification preferences. request.auth.uid == 'user123' &&
-     *   resource.data.userId == 'user123'
-     * @deny (create) - User 'user456' tries to create notification
-     *   preferences under user 'user123'. request.auth.uid == 'user456' &&
-     *   request.resource.data.userId == 'user123'
-     * @deny (get, update, delete) - User 'user456' tries to access/modify
-     *   notification preferences under user 'user123'. request.auth.uid ==
-     *   'user456' && resource.data.userId == 'user123'
-     * @principle Enforces user ownership of notification preferences, ensuring
-     *   only the authenticated user can manage their own preferences. Validates
-     *   relational integrity (userId in path matches userId in document).
+     * @allow (create) User with ID 'user123' can create notification preferences. `request.auth.uid == 'user123'`
+     * @allow (get) User with ID 'user123' can read notification preferences. `request.auth.uid == 'user123'`
+     * @allow (update) User with ID 'user123' can update notification preferences. `request.auth.uid == 'user123'`
+     * @allow (delete) User with ID 'user123' can delete notification preferences. `request.auth.uid == 'user123'`
+     * @deny (create) User with ID 'user456' cannot create notification preferences for 'user123'. `request.auth.uid != 'user123'`
+     * @deny (get) User with ID 'user456' cannot read the notification preferences of 'user123'. `request.auth.uid != 'user123'`
+     * @deny (update) User with ID 'user456' cannot update the notification preferences of 'user123'. `request.auth.uid != 'user123'`
+     * @deny (delete) User with ID 'user456' cannot delete the notification preferences of 'user123'. `request.auth.uid != 'user123'`
+     * @principle Enforces user-ownership for notification preferences data.
      */
     match /users/{userId}/notificationPreferences/{notificationPreferenceId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
-      allow delete: if isExistingOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to globally available break activities.
+     * @description Allows anyone to read break activities, but restricts modifications.
      * @path /breakActivities/{breakActivityId}
-     * @allow (get, list) - Any user can read the list of break activities.
-     * @deny (create, update, delete) - No write access defined.
-     * @principle Allows public read access to break activities. Write access
-     *   is not defined in the current data model and therefore denied.
+     * @allow (get) Any user (signed in or not) can read break activities.
+     * @allow (list) Any user (signed in or not) can list break activities.
+     * @deny (create, update, delete) No one can create, update, or delete break activities through the client.
+     * @principle Allows public read access to break activities while restricting write access.
      */
     match /breakActivities/{breakActivityId} {
-      allow get, list: if true;
-      allow create, update, delete: if false; // No write access defined
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
+  }
+
+  // Helper function to determine if the user is signed in
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  // Helper function to determine if the user is the owner of the resource
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
+
+  // Helper function to determine if the user is the existing owner of the resource
+  function isExistingOwner(userId) {
+    return isSignedIn() && isOwner(userId) && resource != null;
   }
 }

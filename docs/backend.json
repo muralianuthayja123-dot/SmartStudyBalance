@@ -191,104 +191,35 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profiles. Access is restricted to the authenticated user.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
-        }
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
       },
-      {
-        "path": "/users/{userId}/tasks/{taskId}",
-        "definition": {
-          "entityName": "Task",
-          "schema": {
-            "$ref": "#/backend/entities/Task"
-          },
-          "description": "Stores tasks for each user. Access is restricted to the authenticated user who owns the tasks.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "taskId",
-              "description": "The unique identifier for the task."
-            }
-          ]
-        }
+      "description": "Stores user profiles. Access is restricted to the authenticated user."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/Task"
       },
-      {
-        "path": "/users/{userId}/pomodoroSessions/{pomodoroSessionId}",
-        "definition": {
-          "entityName": "PomodoroSession",
-          "schema": {
-            "$ref": "#/backend/entities/PomodoroSession"
-          },
-          "description": "Stores Pomodoro sessions for each task. Access is restricted to the authenticated user who owns the task.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "taskId",
-              "description": "The unique identifier for the task."
-            },
-            {
-              "name": "pomodoroSessionId",
-              "description": "The unique identifier for the Pomodoro session."
-            }
-          ]
-        }
+      "description": "Stores tasks for each user. Access is restricted to the authenticated user who owns the tasks."
+    },
+    "/users/{userId}/pomodoroSessions/{pomodoroSessionId}": {
+      "schema": {
+        "$ref": "#/entities/PomodoroSession"
       },
-      {
-        "path": "/users/{userId}/notificationPreferences/{notificationPreferenceId}",
-        "definition": {
-          "entityName": "NotificationPreference",
-          "schema": {
-            "$ref": "#/backend/entities/NotificationPreference"
-          },
-          "description": "Stores notification preferences for each user. Access is restricted to the authenticated user.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "notificationPreferenceId",
-              "description": "The unique identifier for the notification preference."
-            }
-          ]
-        }
+      "description": "Stores Pomodoro sessions for each task. Access is restricted to the authenticated user who owns the task."
+    },
+    "/users/{userId}/notificationPreferences/{notificationPreferenceId}": {
+      "schema": {
+        "$ref": "#/entities/NotificationPreference"
       },
-      {
-        "path": "/breakActivities/{breakActivityId}",
-        "definition": {
-          "entityName": "BreakActivity",
-          "schema": {
-            "$ref": "#/backend/entities/BreakActivity"
-          },
-          "description": "Stores globally available break activities.",
-          "params": [
-            {
-              "name": "breakActivityId",
-              "description": "The unique identifier for the break activity."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the StudyWise application.  The primary strategy for authorization independence is path-based ownership for user-specific data (Tasks, NotificationPreferences) located under `/users/{userId}`. This avoids the need for `get()` calls in security rules, enabling atomic operations and simplifying debugging. All collections are structured to have a homogeneous security posture, ensuring that all documents within a collection share the same security requirements. For instance, tasks are stored under `/users/{userId}/tasks/{taskId}`, clearly associating them with a specific user. This structure inherently supports secure `list` operations (QAPs) as access is restricted to the authenticated user's data.\n\nSpecifically:\n\n*   **/users/{userId}**: Stores user profiles.  Access is restricted to the authenticated user.\n*   **/users/{userId}/tasks/{taskId}**: Stores tasks for each user.  Access is restricted to the authenticated user who owns the tasks.\n*   **/users/{userId}/notificationPreferences/{notificationPreferenceId}**: Stores notification preferences for each user.  Access is restricted to the authenticated user.\n\nThis path-based ownership structure simplifies security rules, enhances scalability, and ensures data integrity."
+      "description": "Stores notification preferences for each user. Access is restricted to the authenticated user."
+    },
+    "/breakActivities/{breakActivityId}": {
+      "schema": {
+        "$ref": "#/entities/BreakActivity"
+      },
+      "description": "Stores globally available break activities."
+    }
   }
 }
