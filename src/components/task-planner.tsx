@@ -198,10 +198,10 @@ export function TaskPlanner({
                           <Play className="mr-2 h-4 w-4" />
                           <span>Start Task</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => onSetTaskStatus(task.id, 'skipped')}>
+                        {/* <DropdownMenuItem onSelect={() => onSetTaskStatus(task.id, 'skipped')}>
                           <SkipForward className="mr-2 h-4 w-4" />
                           <span>Skip Task</span>
-                        </DropdownMenuItem>
+                        </DropdownMenuItem> */}
                         {!isCompact && <>
                           <DropdownMenuItem onSelect={() => handleEdit(task)}>
                             <Edit className="mr-2 h-4 w-4" />

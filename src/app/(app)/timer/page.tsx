@@ -67,7 +67,7 @@ export default function TimerPage() {
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
       if (completedSessionType === 'pomodoro') {
         if (activeTaskId) {
-          setTaskStatus(activeTaskId, 'completed');
+          // setTaskStatus(activeTaskId, 'completed'); // Temporarily disabled
           // Log session to localStorage
           const today = new Date().toDateString();
           const storedLog = localStorage.getItem('sessionLog');

@@ -61,7 +61,7 @@ export function CompletedTasks({ tasks, onSetTaskStatus }: CompletedTasksProps) 
                              <p className="text-xs text-yellow-600">Skipped</p>
                          )}
                     </div>
-                    {task.status === 'skipped' && (
+                    {/* {task.status === 'skipped' && (
                       <Button 
                           variant="ghost" 
                           size="icon" 
@@ -71,7 +71,7 @@ export function CompletedTasks({ tasks, onSetTaskStatus }: CompletedTasksProps) 
                       >
                           <Redo2 className="h-4 w-4" />
                       </Button>
-                    )}
+                    )} */}
                 </div>
                 ))
             ) : (

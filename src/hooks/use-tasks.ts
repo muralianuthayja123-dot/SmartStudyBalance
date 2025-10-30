@@ -99,14 +99,14 @@ export function useTasks(userId?: string) {
   const setTaskStatus = useCallback(
     (id: string, status: TaskStatus) => {
       if (!tasksCollection) return;
-      const taskDoc = doc(tasksCollection, id);
-      const updateData: Partial<Task> & { completedAt?: Timestamp | ReturnType<typeof deleteField> } = { status };
-      if (status === 'completed') {
-        updateData.completedAt = Timestamp.now();
-      } else {
-        updateData.completedAt = deleteField();
-      }
-      updateDocumentNonBlocking(taskDoc, updateData);
+      // const taskDoc = doc(tasksCollection, id);
+      // const updateData: Partial<Task> & { completedAt?: Timestamp | ReturnType<typeof deleteField> } = { status };
+      // if (status === 'completed') {
+      //   updateData.completedAt = Timestamp.now();
+      // } else {
+      //   updateData.completedAt = deleteField();
+      // }
+      // updateDocumentNonBlocking(taskDoc, updateData);
     },
     [tasksCollection]
   );
