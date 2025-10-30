@@ -88,18 +88,6 @@ export default function AppLayout({
                <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={isActive('/overview')}
-                  tooltip="Overview"
-                >
-                  <Link href="/overview">
-                    <BookOpenCheck />
-                    <span>Overview</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-               <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
                   isActive={isActive('/timer')}
                   tooltip="Timer"
                 >
