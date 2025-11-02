@@ -9,11 +9,8 @@ service cloud.firestore {
     }
 
     match /users/{userId}/tasks/{taskId} {
-      // Allow a user to list the tasks that belong to them.
-      allow list: if request.auth != null && request.auth.uid == userId;
-
-      // Allow a user to read a task that belongs to them.
-      allow read: if request.auth != null && request.auth.uid == userId;
+      // Allow a user to list and read tasks that belong to them.
+      allow list, read: if request.auth != null && request.auth.uid == userId;
       
       // Allow a user to delete their own task.
       allow delete: if request.auth != null && request.auth.uid == userId;
@@ -22,9 +19,8 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == userId 
                       && request.resource.data.userId == request.auth.uid;
 
-      // Allow a user to update a task if the existing task's userId matches their own.
-      allow update: if request.auth != null && request.auth.uid == userId
-                      && resource.data.userId == request.auth.uid;
+      // Allow a user to update their own task.
+      allow update: if request.auth != null && request.auth.uid == userId;
     }
 
     match /breakActivities/{breakActivityId} {
