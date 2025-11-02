@@ -73,11 +73,19 @@ export default function TimerPage() {
       newValue: JSON.stringify(newSettings),
     }));
   };
+  
+  const handleStartNextSession = (nextSession: SessionType) => {
+    setSessionType(nextSession);
+    setShowAiSuggestion(false);
+    // The useTimer hook will automatically reset the time when sessionType changes.
+    // We just push to the timer page to ensure the view is consistent.
+    setNavigationTarget('/timer');
+  };
 
   const handleSessionEnd = useCallback((completedSessionType: SessionType) => {
       if (completedSessionType === 'pomodoro') {
         if (activeTaskId) {
-          // setTaskStatus(activeTaskId, 'completed'); // Temporarily disabled
+          setTaskStatus(activeTaskId, 'completed');
           // Log session to localStorage
           const today = new Date().toDateString();
           const storedLog = localStorage.getItem('sessionLog');
@@ -127,14 +135,6 @@ export default function TimerPage() {
   // We only want this to run once, but after startTimer is initialized.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startTimer]);
-  
-  const handleStartNextSession = (nextSession: SessionType) => {
-    setSessionType(nextSession);
-    setShowAiSuggestion(false);
-    // The useTimer hook will automatically reset the time when sessionType changes.
-    // We just push to the timer page to ensure the view is consistent.
-    setNavigationTarget('/timer');
-  };
 
   const activeTask = useMemo(() => tasks.find(t => t.id === activeTaskId), [tasks, activeTaskId]);
   
@@ -172,6 +172,7 @@ export default function TimerPage() {
                 setShowAiSuggestion(open);
             }
         }}
+        onStartBreak={() => handleStartNextSession(nextSessionType)}
         completedTasks={completedTasksText}
         sessionDuration={settings.pomodoro.toString()}
       />

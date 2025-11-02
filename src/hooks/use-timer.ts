@@ -43,10 +43,20 @@ export function useTimer({ settings, onSessionEnd }: UseTimerProps) {
   // This will now apply changes even if the timer is running.
   useEffect(() => {
     const newDuration = settings[sessionType] * 60;
-    // Only reset the time if it's not already correct, to avoid unnecessary updates
-    // and to respect the current countdown if the settings haven't changed for the current session type
-    if (time > newDuration || !isRunning) {
+    
+    // If the timer is not running, always reset to the new duration.
+    if (!isRunning) {
         setTime(newDuration);
+    } else {
+        // If it is running, adjust the current time based on the change.
+        // This prevents the timer from jumping unexpectedly.
+        setTime(currentTime => {
+            const oldDuration = (time > settings[sessionType] * 60) 
+                ? time // If the old duration was longer, we can't know it, approximate with current time
+                : settings[sessionType] * 60;
+            const elapsed = oldDuration - currentTime;
+            return Math.max(0, newDuration - elapsed);
+        });
     }
   }, [settings, sessionType]);
 

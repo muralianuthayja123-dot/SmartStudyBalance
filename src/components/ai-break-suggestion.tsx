@@ -12,13 +12,14 @@ import { Button } from './ui/button';
 type AiBreakSuggestionProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onStartBreak: () => void;
   completedTasks: string;
   sessionDuration: string;
 };
 
 const breakImage = PlaceHolderImages.find(img => img.id === 'break-suggestion');
 
-export function AiBreakSuggestion({ open, onOpenChange, completedTasks, sessionDuration }: AiBreakSuggestionProps) {
+export function AiBreakSuggestion({ open, onOpenChange, onStartBreak, completedTasks, sessionDuration }: AiBreakSuggestionProps) {
   const [suggestion, setSuggestion] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -89,7 +90,7 @@ export function AiBreakSuggestion({ open, onOpenChange, completedTasks, sessionD
           </div>
         </div>
          <DialogFooter>
-          <Button onClick={() => onOpenChange(false)}>Start Break</Button>
+          <Button onClick={onStartBreak}>Start Break</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
