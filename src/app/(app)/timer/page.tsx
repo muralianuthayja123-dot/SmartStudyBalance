@@ -17,6 +17,16 @@ export default function TimerPage() {
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_TIMER_SETTINGS);
   const router = useRouter();
+  const [navigationTarget, setNavigationTarget] = useState<string | null>(null);
+
+  // Effect to handle navigation after a state update
+  useEffect(() => {
+    if (navigationTarget) {
+      router.push(navigationTarget);
+      setNavigationTarget(null); // Reset after navigation
+    }
+  }, [navigationTarget, router]);
+
 
   // Effect to run only on the client
   useEffect(() => {
@@ -97,9 +107,10 @@ export default function TimerPage() {
       const isLongBreak = (pomodorosToday + 1) % settings.longBreakInterval === 0;
 
       if (completedSessionType !== 'pomodoro') {
-          router.push('/dashboard');
+          // Defer navigation until after render
+          setNavigationTarget('/dashboard');
       }
-  }, [activeTaskId, setTaskStatus, router, settings.longBreakInterval]);
+  }, [activeTaskId, setTaskStatus, settings.longBreakInterval]);
 
   const { time, isRunning, sessionType, startTimer, pauseTimer, resetTimer, setSessionType } = useTimer({
     settings,
@@ -122,7 +133,7 @@ export default function TimerPage() {
     setShowAiSuggestion(false);
     // The useTimer hook will automatically reset the time when sessionType changes.
     // We just push to the timer page to ensure the view is consistent.
-    router.push('/timer');
+    setNavigationTarget('/timer');
   };
 
   const activeTask = useMemo(() => tasks.find(t => t.id === activeTaskId), [tasks, activeTaskId]);
@@ -149,7 +160,7 @@ export default function TimerPage() {
           settings={settings}
           onSettingsChange={handleSettingsChange}
           activeTask={activeTask}
-          onStartNext={() => router.push('/dashboard')}
+          onStartNext={() => setNavigationTarget('/dashboard')}
         />
       <AiBreakSuggestion
         open={showAiSuggestion}

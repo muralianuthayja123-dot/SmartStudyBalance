@@ -123,7 +123,7 @@ export function PomodoroTimer({
             <div className='text-center'>
               <p className='text-sm text-muted-foreground'>Please select a task to begin a session.</p>
               <Button variant='link' className='h-auto p-0 mt-1' onClick={onStartNext}>
-                Or let AI pick your next task
+                Go to Dashboard to select a task
                 <Forward className='ml-1 h-4 w-4' />
               </Button>
             </div>
