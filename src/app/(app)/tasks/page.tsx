@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTasks } from '@/hooks/use-tasks';
 import { useFirebase } from '@/firebase';
 import { TaskPlanner } from '@/components/task-planner';
@@ -15,7 +15,7 @@ export default function TasksPage() {
 
 
   const pendingTasks = useMemo(() => tasks.filter(t => t.status === 'pending'), [tasks]);
-  const finishedTasks = useMemo(() => tasks.filter(t => t.status !== 'pending'), [tasks]);
+  const finishedTasks = useMemo(() => tasks.filter(t => t.status === 'completed'), [tasks]);
   
   const handleStartTask = (task: Task) => {
     localStorage.setItem('activeTaskId', task.id);
@@ -50,3 +50,5 @@ export default function TasksPage() {
     </div>
   );
 }
+
+    

@@ -104,6 +104,7 @@ export function useTasks(userId?: string) {
       if (status === 'completed') {
         updateData.completedAt = Timestamp.now();
       } else {
+        // For 'pending', we remove the completedAt field
         updateData.completedAt = deleteField();
       }
       updateDocumentNonBlocking(taskDoc, updateData);
@@ -133,3 +134,5 @@ export function useTasks(userId?: string) {
     bulkUpdateTasks,
   };
 }
+
+    

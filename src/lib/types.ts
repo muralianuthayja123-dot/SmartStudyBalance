@@ -1,6 +1,6 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export type TaskStatus = 'pending' | 'completed' | 'skipped';
+export type TaskStatus = 'pending' | 'completed';
 
 export type Task = {
   id: string;
@@ -21,3 +21,5 @@ export type TimerSettings = {
   longBreak: number;
   longBreakInterval: number;
 };
+
+    
